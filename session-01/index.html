@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Sequences and Limits</title>
+<meta name="description" content="Math105 Calculus 1, Session 1: introduction to calculus, sequences of real numbers and the limit of a sequence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/widgets.js"></script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+
+<main>
+
+<!-- ================================================================ TITLE -->
+<section class="slide slide-title" id="top">
+  <div class="col">
+    <div class="eyebrow">Math105 · Calculus 1 · Session 1</div>
+    <h1>Infinity, one step at a time</h1>
+    <p class="lede">An introduction to calculus, sequences of real numbers, and what it means for a sequence to have a limit.</p>
+    <div data-widget="vote" data-key="nines" data-options="Yes, equal|No, slightly less|Not sure">
+      Before anything else: is $0.999\ldots$ (nines forever) <b>equal</b> to $1$?
+    </div>
+    <p class="note">Keep your answer in mind. Soon you will be able to settle the question, and to explain <em>why</em> it has the answer it has.</p>
+    <nav class="toc" aria-label="Contents">
+      <a href="#course">00 The course</a>
+      <a href="#warmup">01 Warm-up</a>
+      <a href="#zeno">02 Zeno</a>
+      <a href="#sequences">03 Sequences</a>
+      <a href="#shape">04 Monotone &amp; bounded</a>
+      <a href="#limit">05 The limit</a>
+      <a href="#properties">06 Properties</a>
+      <a href="#next">07 To be continued</a>
+      <a href="#practice">08 Practice</a>
+    </nav>
+  </div>
+</section>
+
+<!-- ================================================================ 00 COURSE -->
+<section class="slide" id="course">
+  <div class="col">
+    <div class="eyebrow">00 · The course</div>
+    <h2>What calculus is about</h2>
+    <p>Calculus is the mathematics of <b>change</b> and of <b>infinite processes</b>. Derivatives measure how fast something changes; integrals add up infinitely many infinitely small pieces. Both rest on one idea, the <b>limit</b>. We start with the simplest setting where limits live: <b>sequences</b>.</p>
+    <div class="weeks">
+      <div class="week now"><b>Week 1 · Limits</b>The real line, sequences, limits of functions, continuity.
+        <div class="skills-tag">Skills you acquire</div>
+        <ul class="skills">
+          <li><strong>Limit Computation &amp; Continuity Analysis</strong>: Evaluate complex sequence and function limits and analyse continuity using intermediate value properties.</li>
+        </ul>
+      </div>
+      <div class="week"><b>Week 2 · Derivatives</b>Differentiation, mean value theorems, L’Hôpital, Big-O and little-o, Taylor.
+        <div class="skills-tag">Skills you acquire</div>
+        <ul class="skills">
+          <li><strong>Derivative Calculation &amp; Chain Rule Fluency</strong>: Efficiently compute derivatives of explicit, implicit, inverse, and composite functions.</li>
+          <li><strong>Single-Variable Analysis &amp; Optimisation</strong>: Formulate, analyse, and solve real-world global and local optimisation problems.</li>
+          <li><strong>Asymptotic Reasoning &amp; Local Approximation</strong>: Classify function growth rates using Big O / little o notation and construct Taylor/Maclaurin polynomial expansions.</li>
+        </ul>
+      </div>
+      <div class="week"><b>Week 3 · Integrals</b>Primitives, integration techniques, Riemann sums, the Fundamental Theorem.
+        <div class="skills-tag">Skills you acquire</div>
+        <ul class="skills">
+          <li><strong>Integration &amp; Fundamental Theorem of Calculus</strong>: Evaluate indefinite and definite integrals using core techniques and apply the Fundamental Theorem of Calculus to accumulation problems.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · The course</div>
+    <h2>Where your learning time goes</h2>
+    <p>The 60 / 30 / 10 split covers <b>all the time you spend on the course</b>, in class and at home, not just the 3 hours in the classroom each day.</p>
+    <div class="split">
+      <div class="stat"><div class="v">60%</div><div class="l">Interactive lecture: ideas, theorems, live problem solving, quick votes.</div></div>
+      <div class="stat"><div class="v">30%</div><div class="l">Workshop: you solve problems in small groups at the whiteboards.</div></div>
+      <div class="stat"><div class="v">10%</div><div class="l">Self-study: this article, plus short daily homework.</div></div>
+    </div>
+    <h3>Grades</h3>
+    <div class="split">
+      <div class="stat"><div class="v">30%</div><div class="l">Homework</div></div>
+      <div class="stat"><div class="v">20%</div><div class="l">Midterm (session 8)</div></div>
+      <div class="stat"><div class="v">10%</div><div class="l">Participation</div></div>
+      <div class="stat"><div class="v">40%</div><div class="l">Final exam (session 15)</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · The course</div>
+    <h2>Using AI in this course</h2>
+    <div class="box ai">
+      <div class="tag">Draft policy</div>
+      <p><b>Encouraged:</b> asking an AI to quiz you, to give a <em>hint</em> instead of an answer, to explain a step you don’t follow, or to check an answer you already have.</p>
+      <p><b>Not allowed without saying so:</b> handing in solutions an AI wrote. If you used AI, say how.</p>
+      <p><b>Why it matters:</b> you may be asked to explain any of your homework answers at the board. AI makes mistakes in proofs that sound convincing. Learning to <em>catch</em> them is a core skill of this course.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 01 WARM-UP -->
+<section class="slide" id="warmup">
+  <div class="col">
+    <div class="eyebrow">01 · Warm-up</div>
+    <h2>The tools we need today</h2>
+    <p>Three prerequisites carry most of the weight today: inequalities, absolute value as a <em>distance</em>, and the quantifiers “for all” ($\forall$) and “there exists” ($\exists$).</p>
+    <div class="box def">
+      <div class="tag">Remember</div>
+      <p>$|x-a|$ is the distance between $x$ and $a$ on the real line. So
+      $$|x-a| &lt; \varepsilon \iff a-\varepsilon &lt; x &lt; a+\varepsilon,$$
+      that is, $x$ lies in the open interval of radius $\varepsilon$ around $a$.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Warm-up</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Prerequisite check (not graded)",
+ "questions": [
+  {"q": "The set of $x$ with $|x-3| &lt; 0.1$ is", "options": ["$(2.9,\\,3.1)$", "$[2.9,\\,3.1]$", "$(-\\infty,\\,3.1)$", "$(3,\\,3.1)$"], "answer": 0,
+   "why": "Points at distance less than $0.1$ from $3$: an open interval centred at $3$."},
+  {"q": "If $-2x &lt; 6$, then", "options": ["$x &lt; -3$", "$x &gt; -3$", "$x &gt; 3$", "$x &lt; 3$"], "answer": 1,
+   "why": "Dividing by a negative number flips the inequality."},
+  {"q": "For which natural numbers $n$ is $\\frac1n &lt; 0.01$?", "options": ["$n &lt; 100$", "$n \\ge 100$", "$n &gt; 100$", "none"], "answer": 2,
+   "why": "$\\frac1n &lt; \\frac1{100} \\iff n &gt; 100$. At $n=100$ we get equality, which is not &lt;."},
+  {"q": "The negation of “$\\forall \\varepsilon &gt; 0\\ \\exists N$ such that $P(\\varepsilon, N)$” is", "options": ["$\\exists \\varepsilon &gt; 0\\ \\forall N:\\ \\text{not } P(\\varepsilon,N)$", "$\\forall \\varepsilon &gt; 0\\ \\forall N:\\ \\text{not } P(\\varepsilon,N)$", "$\\exists \\varepsilon \\le 0\\ \\exists N:\\ P(\\varepsilon,N)$"], "answer": 0,
+   "why": "Negating swaps $\\forall \\leftrightarrow \\exists$ and negates the statement at the end. The condition $\\varepsilon &gt; 0$ stays."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 02 ZENO -->
+<section class="slide" id="zeno">
+  <div class="col">
+    <div class="eyebrow">02 · Zeno’s walk</div>
+    <h2>Do you ever arrive?</h2>
+    <p>To cross a room you first cover half the distance, then half of what is left, then half of that… Infinitely many steps.</p>
+    <div class="widget zeno" data-widget="zeno">
+      <div class="zeno-fig"></div>
+      <div class="zeno-steps">
+        <p data-k="0">The distance to cover is $1$.</p>
+        <p data-k="1">Step 1: walk half of it. Total so far $s_1 = \tfrac12$.</p>
+        <p data-k="2">Step 2: half of what remains. $s_2 = \tfrac12 + \tfrac14 = \tfrac34$.</p>
+        <p data-k="3">Step 3: $s_3 = \tfrac78$. Each step closes half of the remaining gap.</p>
+        <p data-k="6">After $n$ steps: $s_n = 1 - \tfrac{1}{2^n}$. The gap is exactly $\tfrac1{2^n}$.</p>
+        <p data-k="12" data-final="true">No $s_n$ is ever $1$. But for any tolerance you name, say $10^{-6}$, from some step on the gap is smaller than it. This “eventually as close as you like” is exactly what a limit will mean.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 03 SEQUENCES -->
+<section class="slide" id="sequences">
+  <div class="col">
+    <div class="eyebrow">03 · Sequences</div>
+    <h2>What is a sequence?</h2>
+    <p>The numbers $s_1, s_2, s_3, \dots$ in Zeno’s walk form a <em>sequence</em>: an infinite, ordered list of real numbers.</p>
+    <div class="box def">
+      <div class="tag">Definition</div>
+      <p>A <b>sequence</b> of real numbers is a function $a:\mathbb N \to \mathbb R$. We write $a_n$ instead of $a(n)$ and denote the sequence by $(a_n)_{n\ge 1}$ or just $(a_n)$.</p>
+    </div>
+    <p>A sequence can be given by</p>
+    <ul>
+      <li><b>a formula</b>: $a_n = \frac{n}{n+1}$;</li>
+      <li><b>a recursion</b>: $a_1 = 2$, $a_{n+1} = \tfrac12\left(a_n + \tfrac2{a_n}\right)$;</li>
+      <li><b>a list</b>: $1, -1, 1, -1, \dots$ (only if the pattern is unambiguous);</li>
+      <li><b>a picture</b>: plot the points $(n, a_n)$. This is the view we will use most.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Sequences</div>
+    <h2>Where is it going?</h2>
+    <p>For each sequence, ask: where is it going? Does it go anywhere at all?</p>
+    <div class="widget" data-widget="explorer" data-seqs="inv,frac,alt,altinv,e,newton,sin,sq" data-n="25"></div>
+  </div>
+</section>
+
+<!-- ================================================================ 04 SHAPE -->
+<section class="slide" id="shape">
+  <div class="col">
+    <div class="eyebrow">04 · Monotone and bounded</div>
+    <h2>The shape of a sequence</h2>
+    <div class="box def">
+      <div class="tag">Definition</div>
+      <p>$(a_n)$ is <b>increasing</b> if $a_{n+1} \ge a_n$ for all $n$, and <b>decreasing</b> if $a_{n+1} \le a_n$ for all $n$. With strict inequalities: <em>strictly</em> increasing or decreasing. It is <b>monotone</b> if it is increasing or decreasing.</p>
+      <p>$(a_n)$ is <b>bounded above</b> if there is $M$ with $a_n \le M$ for all $n$, <b>bounded below</b> if there is $m$ with $a_n \ge m$ for all $n$, and <b>bounded</b> if both hold, i.e. there is $K$ with $|a_n| \le K$ for all $n$.</p>
+    </div>
+    <p>To check monotonicity, look at the sign of $a_{n+1} - a_n$ (or, for positive terms, compare $\frac{a_{n+1}}{a_n}$ with $1$). For $a_n = \frac{n}{n+1}$:
+    $$a_{n+1} - a_n = \frac{n+1}{n+2} - \frac{n}{n+1} = \frac{1}{(n+1)(n+2)} &gt; 0,$$
+    so it is strictly increasing, and $0 &lt; a_n &lt; 1$ shows it is bounded.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Monotone and bounded</div>
+    <h2>Try to break a bound</h2>
+    <p>Drag $m$ and $M$, then increase $n$. A real bound must hold for <em>every</em> term, including the ones not plotted yet.</p>
+    <div class="widget" data-widget="explorer" data-bounds="true" data-title="Bound hunter" data-seqs="frac,sq,altinv,sin,e" data-n="20"></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Monotone and bounded</div>
+    <div class="widget classify" data-widget="classify">
+<script type="application/json">
+{"title": "Classify: monotone? bounded? convergent?",
+ "rows": [
+  {"tex": "\\frac1n", "mono": "dec", "bdd": "yes", "conv": "yes"},
+  {"tex": "(-1)^n", "mono": "neither", "bdd": "yes", "conv": "no"},
+  {"tex": "\\frac{n}{n+1}", "mono": "inc", "bdd": "yes", "conv": "yes"},
+  {"tex": "n^2", "mono": "inc", "bdd": "no", "conv": "no"},
+  {"tex": "\\frac{(-1)^n}{n}", "mono": "neither", "bdd": "yes", "conv": "yes"},
+  {"tex": "\\sin n", "mono": "neither", "bdd": "yes", "conv": "no"}
+ ]}
+</script>
+    </div>
+    <p>You may be guessing “convergent” from the pictures. But a picture shows finitely many terms, and convergence is a statement about <em>all</em> of them. We need a definition.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 05 LIMIT -->
+<section class="slide" id="limit">
+  <div class="col">
+    <div class="eyebrow">05 · The limit</div>
+    <h2>Eventually, as close as we like</h2>
+    <p>Intuition: $a_n \to L$ means that <em>eventually</em> the terms are <em>as close to $L$ as we like</em>. Picture a horizontal band of half-width $\varepsilon$ around $L$. The sequence converges to $L$ if, however thin the band, all terms from some index on lie inside it.</p>
+    <div data-widget="predict" data-target="eps1" data-options="N gets larger (or stays the same)|N gets smaller|N doesn’t depend on ε" data-answer="0"
+         data-explain="A thinner band is a harder target, so in general you have to wait longer. Check it on the next slide with $\frac1n$ and with $1+\frac{\sin n}{\sqrt n}$.">
+      For $a_n = \frac1n$ and $L = 0$: if we make the band thinner (smaller $\varepsilon$), what happens to the index $N$ after which all terms are inside?
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The limit</div>
+    <div id="eps1">
+      <div class="widget" data-widget="epsgame" data-seqs="inv,altinv,frac,slow,newton,alt" data-n="60"></div>
+    </div>
+    <p>Try $(-1)^n$ too. Wherever you put $L$, once $\varepsilon &lt; 1$ the band cannot hold both $1$ and $-1$, so infinitely many terms stay outside.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The limit</div>
+    <h2>Building the definition</h2>
+    <div class="widget stepper" data-widget="stepper">
+      <div class="w-title">Read it one quantifier at a time</div>
+      <div class="panel"><p>We want to say “$a_n \to L$”. First, a challenge: you name a tolerance.</p>
+        $$\color{#c2372f}{\forall \varepsilon &gt; 0}$$
+        <p><span class="q-forall">For every</span> tolerance $\varepsilon &gt; 0$, however tiny…</p></div>
+      <div class="panel">$$\color{#c2372f}{\forall \varepsilon &gt; 0}\ \ \color{#1a7f4b}{\exists N \in \mathbb N}$$
+        <p>…<span class="q-exists">there is</span> an index $N$ (which may depend on $\varepsilon$)…</p></div>
+      <div class="panel">$$\color{#c2372f}{\forall \varepsilon &gt; 0}\ \ \color{#1a7f4b}{\exists N \in \mathbb N}\ \ \color{#c2372f}{\forall n \ge N}$$
+        <p>…such that <span class="q-forall">for every</span> later index $n \ge N$…</p></div>
+      <div class="panel">$$\color{#c2372f}{\forall \varepsilon &gt; 0}\ \ \color{#1a7f4b}{\exists N \in \mathbb N}\ \ \color{#c2372f}{\forall n \ge N}:\ \ \color{#2f5bd3}{|a_n - L| &lt; \varepsilon}$$
+        <p>…the term $a_n$ is <span class="q-cond">inside the band</span>. That is the whole definition.</p></div>
+      <div class="panel"><p><b>As a game:</b> your opponent picks $\varepsilon$; you must answer with an $N$. If you can always answer, whatever $\varepsilon$ they pick, the sequence converges to $L$. The order matters: $N$ is chosen <em>after</em> $\varepsilon$.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The limit</div>
+    <h2>The definition</h2>
+    <div class="box def">
+      <div class="tag">Definition</div>
+      <p>The sequence $(a_n)$ <b>converges</b> to $L \in \mathbb R$, written $\lim_{n\to\infty} a_n = L$ or $a_n \to L$, if
+      $$\forall \varepsilon &gt; 0\ \ \exists N \in \mathbb N\ \ \forall n \ge N:\quad |a_n - L| &lt; \varepsilon.$$
+      A sequence that converges to some $L$ is <b>convergent</b>; otherwise it is <b>divergent</b>.</p>
+    </div>
+    <div class="box def">
+      <div class="tag">Definition</div>
+      <p>A special kind of divergence: $a_n \to +\infty$ if $\forall M\ \exists N\ \forall n \ge N:\ a_n &gt; M$. For example, $n^2 \to +\infty$.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The limit</div>
+    <h2>Using the definition</h2>
+    <p><b>Example 1.</b> $\frac1n \to 0$.</p>
+    <details><summary>Proof</summary>
+      <p>Let $\varepsilon &gt; 0$. Choose a natural number $N &gt; \frac1\varepsilon$ (one exists: $\mathbb N$ is unbounded in $\mathbb R$, the <em>Archimedean property</em>). For $n \ge N$,
+      $$\left|\tfrac1n - 0\right| = \tfrac1n \le \tfrac1N &lt; \varepsilon. \qquad\blacksquare$$
+      Note how $N$ depends on $\varepsilon$: for $\varepsilon = 0.01$ we can take $N = 101$.</p>
+    </details>
+    <p><b>Example 2.</b> $\frac{n}{n+1} \to 1$.</p>
+    <details><summary>Proof</summary>
+      <p>Work backwards from what we need: $\left|\frac{n}{n+1} - 1\right| = \frac{1}{n+1} &lt; \varepsilon \iff n + 1 &gt; \frac1\varepsilon$. So given $\varepsilon &gt; 0$, choose $N &gt; \frac1\varepsilon$. Then for $n \ge N$ we have $n + 1 &gt; N &gt; \frac1\varepsilon$, hence $\left|\frac{n}{n+1} - 1\right| &lt; \varepsilon$. $\blacksquare$</p>
+      <p>This is the standard pattern: <em>scratch work backwards, then write the proof forwards</em>.</p>
+    </details>
+    <p><b>Example 3.</b> $(-1)^n$ diverges.</p>
+    <details><summary>Proof</summary>
+      <p>Suppose $(-1)^n \to L$. Take $\varepsilon = 1$: there is $N$ with $|(-1)^n - L| &lt; 1$ for all $n \ge N$. Picking an even and an odd $n \ge N$ gives $|1 - L| &lt; 1$ and $|-1 - L| &lt; 1$. By the triangle inequality
+      $$2 = |1 - (-1)| \le |1 - L| + |L - (-1)| &lt; 1 + 1 = 2,$$
+      a contradiction. $\blacksquare$</p>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 06 PROPERTIES -->
+<section class="slide" id="properties">
+  <div class="col">
+    <div class="eyebrow">06 · Properties of limits</div>
+    <h2>Uniqueness and boundedness</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · Uniqueness</div>
+      <p>A sequence has at most one limit.</p>
+    </div>
+    <details><summary>Idea of proof</summary>
+      <p>If $a_n \to L$ and $a_n \to L'$ with $L \ne L'$, take $\varepsilon = \frac{|L - L'|}{2}$. The two bands around $L$ and $L'$ don’t overlap, yet eventually every $a_n$ would have to lie in both.</p>
+    </details>
+    <div class="box thm">
+      <div class="tag">Theorem · Convergent ⇒ bounded</div>
+      <p>Every convergent sequence is bounded.</p>
+    </div>
+    <details><summary>Idea of proof</summary>
+      <p>Take $\varepsilon = 1$: from some $N$ on, $|a_n| &lt; |L| + 1$. Only finitely many terms $a_1, \dots, a_{N-1}$ come before, so
+      $K = \max\{|a_1|, \dots, |a_{N-1}|,\ |L| + 1\}$ bounds all of them.</p>
+    </details>
+    <p>The converse is false: $(-1)^n$ is bounded but not convergent.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 07 NEXT -->
+<section class="slide" id="next">
+  <div class="col">
+    <div class="eyebrow">07 · To be continued</div>
+    <h2>Where we stopped</h2>
+    <p>So far: sequences, monotone and bounded sequences, the $\varepsilon$–$N$ definition of the limit, and two first properties (a limit is unique; convergent sequences are bounded).</p>
+    <p><b>Session 2</b> opens by finishing the story of sequences:</p>
+    <ul>
+      <li>the <b>limit laws</b> and the <b>squeeze theorem</b>, which let us <em>compute</em> limits instead of proving each one from the definition;</li>
+      <li><b>monotone + bounded ⇒ convergent</b>, Newton’s method for $\sqrt2$, and the gap in $\mathbb Q$;</li>
+      <li>the answer to the opening question: is $0.999\ldots = 1$?</li>
+    </ul>
+    <p class="note">Keep your vote. We will ask the same question again in Session 2.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 08 PRACTICE -->
+<section class="slide" id="practice">
+  <div class="col">
+    <div class="eyebrow">08 · Practice</div>
+    <h2>Extra practice</h2>
+    <p>Graded work is on <b>Exercise Sheet 1</b>. The problems below are extra practice and use only what we have seen so far.</p>
+    <ol class="problems">
+      <li>Write the first five terms and decide whether each sequence is monotone and whether it is bounded:
+        $a_n = \frac{2n-1}{n+3}$, $\ b_n = (-1)^n n$, $\ c_n = \frac{2^n}{n!}$.</li>
+      <li>Prove from the definition that $\frac{4n-1}{2n+5} \to 2$. First find an $N$ that works for $\varepsilon = 0.01$, then for general $\varepsilon$.</li>
+      <li>Explain why $b_n = (-1)^n n$ cannot converge, using one of today’s theorems.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">08 · Practice</div>
+    <h2>Find the flaw</h2>
+    <div class="box ai">
+      <div class="tag">AI-style proof</div>
+      <p>The following “proof” is the kind of convincing-sounding argument that AI tools (and humans) often produce.</p>
+      <p><em>Claim: every bounded sequence converges. Proof: suppose $|a_n| \le K$ for all $n$. The terms can never leave $[-K, K]$, so they must pile up somewhere; call that point $L$. Since the terms pile up near $L$, $|a_n - L|$ becomes small, so $a_n \to L$.</em></p>
+      <p>(a) Give a counterexample to the claim. (b) Point to the exact sentence where the argument breaks, and explain what “pile up near $L$” proves and what it does not. (c) Ask an AI tool to prove the claim and grade its answer with the same eye.</p>
+    </div>
+    <footer>
+      <p><b>Further reading.</b> OpenStax <em>Calculus Volume 2</em>, §5.1 Sequences (free, English and Spanish). Stewart, <em>Calculus: Early Transcendentals</em>, §11.1. Spivak, <em>Calculus</em>, ch. 22, for a deeper treatment. 3Blue1Brown, <em>Essence of Calculus</em>, ch. 1, for intuition.</p>
+      <p>Math105 Calculus 1 · Harbour.Space University · Andrea Serio · 2026</p>
+    </footer>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

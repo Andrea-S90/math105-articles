@@ -1,0 +1,1556 @@
+/* Math105 interactive article widgets.
+ * Plain JS, no build step. KaTeX (with auto-render) is optional: without it,
+ * formulas fall back to raw TeX text.
+ *
+ * Widgets are declared in HTML with data-widget="<name>" and built on load.
+ * Reusable across sessions: explorer, epsgame, squeeze, quiz, classify,
+ * stepper, predict, vote, newton, zeno (scrollytelling); for functions:
+ * fplot, approach, epsdelta, unitcircle, growth, squeeze (data-mode="fun"),
+ * contcheck, bisect, evt (continuity, IVT and EVT).
+ */
+(() => {
+  'use strict';
+
+  // ---------------------------------------------------------------- helpers
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  function s(tag, attrs, parent) {
+    const e = document.createElementNS(SVGNS, tag);
+    if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v == null) continue;
+        if (k === 'class') e.className = v;
+        else if (k === 'text') e.textContent = v;
+        else if (k === 'html') e.innerHTML = v;
+        else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+        else e.setAttribute(k, v);
+      }
+    }
+    for (const c of kids) if (c != null) e.append(c);
+    return e;
+  }
+
+  function typeset(root) {
+    if (window.renderMathInElement) {
+      window.renderMathInElement(root, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+        ],
+        throwOnError: false,
+      });
+    }
+  }
+
+  function tex(target, src, display = false) {
+    if (window.katex) {
+      window.katex.render(src, target, { throwOnError: false, displayMode: display });
+    } else {
+      target.textContent = src;
+    }
+  }
+
+  const store = {
+    get(k) {
+      try { return localStorage.getItem('m105:' + k); } catch { return null; }
+    },
+    set(k, v) {
+      try { localStorage.setItem('m105:' + k, v); } catch { /* storage unavailable */ }
+    },
+  };
+
+  function fmt(v) {
+    if (!isFinite(v)) return String(v);
+    const a = Math.abs(v);
+    if (a !== 0 && (a >= 1e6 || a < 1e-4)) return v.toExponential(3);
+    return String(+v.toPrecision(6));
+  }
+
+  const SUB = '₀₁₂₃₄₅₆₇₈₉';
+  const sub = (n) => String(n).replace(/\d/g, (d) => SUB[d]);
+
+  function readJSON(root) {
+    const node = root.querySelector('script[type="application/json"]');
+    if (!node) return null;
+    try { return JSON.parse(node.textContent); } catch (e) {
+      console.error('Bad widget JSON', e, root);
+      return null;
+    }
+  }
+
+  // -------------------------------------------------------------- sequences
+  const newtonCache = [2];
+  function newton(n) {
+    while (newtonCache.length < n) {
+      const a = newtonCache[newtonCache.length - 1];
+      newtonCache.push((a + 2 / a) / 2);
+    }
+    return newtonCache[n - 1];
+  }
+
+  const SEQ = {
+    inv:    { label: '1/n',                  tex: 'a_n = \\dfrac{1}{n}',                     f: (n) => 1 / n,                       L: 0 },
+    alt:    { label: '(−1)ⁿ',                tex: 'a_n = (-1)^n',                             f: (n) => (n % 2 ? -1 : 1),            L: null },
+    frac:   { label: 'n/(n+1)',              tex: 'a_n = \\dfrac{n}{n+1}',                    f: (n) => n / (n + 1),                 L: 1 },
+    altinv: { label: '(−1)ⁿ/n',              tex: 'a_n = \\dfrac{(-1)^n}{n}',                 f: (n) => (n % 2 ? -1 : 1) / n,        L: 0 },
+    e:      { label: '(1 + 1/n)ⁿ',           tex: 'a_n = \\left(1+\\dfrac{1}{n}\\right)^n',   f: (n) => Math.pow(1 + 1 / n, n),      L: Math.E },
+    newton: { label: 'Newton for √2',        tex: 'a_1 = 2,\\quad a_{n+1} = \\tfrac12\\left(a_n + \\tfrac{2}{a_n}\\right)', f: newton, L: Math.SQRT2 },
+    sin:    { label: 'sin n',                tex: 'a_n = \\sin n',                            f: (n) => Math.sin(n),                 L: null },
+    sq:     { label: 'n²',                   tex: 'a_n = n^2',                                f: (n) => n * n,                       L: null },
+    slow:   { label: '1 + sin(n)/√n',        tex: 'a_n = 1 + \\dfrac{\\sin n}{\\sqrt n}',     f: (n) => 1 + Math.sin(n) / Math.sqrt(n), L: 1 },
+    nines:  { label: '0.99…9 (n nines)',     tex: 'a_n = 0.\\underbrace{9\\cdots 9}_{n} = 1 - 10^{-n}', f: (n) => 1 - Math.pow(10, -n), L: 1 },
+    sinn:   { label: 'sin(n)/n',             tex: 'a_n = \\dfrac{\\sin n}{n}',                f: (n) => Math.sin(n) / n,             L: 0 },
+  };
+
+  const values = (seq, n) => Array.from({ length: n }, (_, i) => seq.f(i + 1));
+
+  // ------------------------------------------------------------------- plot
+  function niceStep(span, count) {
+    const raw = span / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const r = raw / mag;
+    return mag * (r >= 7.5 ? 10 : r >= 3.5 ? 5 : r >= 1.5 ? 2 : 1);
+  }
+
+  function ticks(lo, hi, count) {
+    const step = niceStep(hi - lo, count);
+    const out = [];
+    for (let t = Math.ceil(lo / step) * step; t <= hi + step * 1e-9; t += step) {
+      out.push(Math.abs(t) < step * 1e-9 ? 0 : +t.toPrecision(12));
+    }
+    return out;
+  }
+
+  let clipCounter = 0;
+
+  /** Dot plot of sequences: x = index n, y = value. */
+  function makePlot(parent, W = 640, H = 300) {
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot', role: 'img' }, parent);
+    const M = { l: 54, r: 14, t: 12, b: 34 };
+    const id = 'm105clip' + ++clipCounter;
+
+    function draw(o) {
+      svg.replaceChildren();
+      const { n, yMin, yMax } = o;
+      const pw = W - M.l - M.r;
+      const ph = H - M.t - M.b;
+      const sx = (i) => M.l + ((i - 0.5) / n) * pw;
+      const sy = (y) => M.t + ((yMax - y) / (yMax - yMin)) * ph;
+
+      const defs = s('defs', null, svg);
+      s('rect', { x: M.l, y: M.t, width: pw, height: ph }, s('clipPath', { id }, defs));
+
+      const grid = s('g', { class: 'grid' }, svg);
+      for (const t of ticks(yMin, yMax, 5)) {
+        s('line', { x1: M.l, x2: W - M.r, y1: sy(t), y2: sy(t) }, grid);
+        s('text', { x: M.l - 8, y: sy(t) + 4, 'text-anchor': 'end', class: 'tick' }, svg).textContent = fmt(t);
+      }
+      for (const t of ticks(1, Math.max(n, 2), 6)) {
+        if (!Number.isInteger(t) || t < 1 || t > n) continue;
+        s('text', { x: sx(t), y: H - M.b + 18, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = t;
+      }
+      s('text', { x: W - M.r, y: H - 4, 'text-anchor': 'end', class: 'tick' }, svg).textContent = 'n →';
+      if (yMin < 0 && yMax > 0) s('line', { x1: M.l, x2: W - M.r, y1: sy(0), y2: sy(0), class: 'axis' }, svg);
+
+      const area = s('g', { 'clip-path': `url(#${id})` }, svg);
+
+      if (o.band) {
+        const { L, eps } = o.band;
+        const top = sy(Math.min(yMax, L + eps));
+        const bot = sy(Math.max(yMin, L - eps));
+        if (bot > top) s('rect', { x: M.l, y: top, width: pw, height: bot - top, class: 'band' }, area);
+        s('line', { x1: M.l, x2: W - M.r, y1: sy(L), y2: sy(L), class: 'band-line' }, area);
+      }
+
+      for (const hl of o.hlines || []) {
+        s('line', { x1: M.l, x2: W - M.r, y1: sy(hl.y), y2: sy(hl.y), class: 'hline' }, area);
+        if (hl.label) {
+          s('text', { x: W - M.r - 4, y: sy(hl.y) - 5, 'text-anchor': 'end', class: 'hlabel' }, area).textContent = hl.label;
+        }
+      }
+
+      const r = n <= 30 ? 4.2 : n <= 80 ? 3 : 2.1;
+      for (const ser of o.series) {
+        if (ser.line) {
+          const pts = ser.vals.map((v, i) => `${sx(i + 1)},${sy(v)}`).join(' ');
+          s('polyline', { points: pts, class: 'guide-line' }, area);
+          continue;
+        }
+        ser.vals.forEach((v, i) => {
+          const out = o.isOut ? o.isOut(i + 1, v) : false;
+          const c = s('circle', {
+            cx: sx(i + 1), cy: sy(v), r,
+            class: 'pt' + (ser.cls ? ' ' + ser.cls : '') + (out ? ' out' : ''),
+          }, area);
+          s('title', null, c).textContent = `a${sub(i + 1)} = ${fmt(v)}`;
+        });
+      }
+    }
+    return { svg, draw };
+  }
+
+  function range(vals, extra = []) {
+    let lo = Math.min(...vals, ...extra);
+    let hi = Math.max(...vals, ...extra);
+    if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+    const pad = (hi - lo) * 0.08;
+    return [lo - pad, hi + pad];
+  }
+
+  function seqSelect(keys, onChange) {
+    const sel = h('select', { 'aria-label': 'Choose a sequence' },
+      ...keys.map((k) => h('option', { value: k, text: SEQ[k].label })));
+    sel.addEventListener('change', onChange);
+    return sel;
+  }
+
+  function slider(label, attrs, onInput) {
+    const input = h('input', Object.assign({ type: 'range' }, attrs));
+    const out = h('output');
+    input.addEventListener('input', onInput);
+    return { input, out, wrap: h('label', null, label, input, out) };
+  }
+
+  // ------------------------------------------------------- sequence explorer
+  function explorer(root) {
+    const keys = (root.dataset.seqs || 'inv,alt,frac').split(',');
+    const withBounds = root.dataset.bounds === 'true';
+    const title = root.dataset.title || 'Sequence explorer';
+
+    const sel = seqSelect(keys, () => { resetBounds(); update(); });
+    const nS = slider('terms n', { min: 5, max: 200, value: root.dataset.n || 20 }, update);
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const terms = h('div', { class: 'terms' });
+    const readout = h('div', { class: 'readout' });
+
+    let mS, MS;
+    const controls = h('div', { class: 'controls' }, sel, nS.wrap);
+    if (withBounds) {
+      mS = slider('lower m', { min: 0, max: 1, step: 0.001 }, update);
+      MS = slider('upper M', { min: 0, max: 1, step: 0.001 }, update);
+      controls.append(mS.wrap, MS.wrap);
+    }
+
+    root.append(h('div', { class: 'w-title', text: title }), controls, formula, plotBox, terms);
+    if (withBounds) root.append(readout);
+    const plot = makePlot(plotBox);
+
+    function resetBounds() {
+      if (!withBounds) return;
+      const seq = SEQ[sel.value];
+      const v = values(seq, 200);
+      const [lo, hi] = range(v);
+      const step = (hi - lo) / 1000;
+      for (const sl of [mS, MS]) {
+        sl.input.min = lo; sl.input.max = hi; sl.input.step = step;
+      }
+      const first = values(seq, +nS.input.value);
+      // start just outside the plotted terms (slider steps round values)
+      mS.input.value = Math.min(...first) - 2 * step;
+      MS.input.value = Math.max(...first) + 2 * step;
+    }
+
+    function update() {
+      const seq = SEQ[sel.value];
+      const n = +nS.input.value;
+      nS.out.textContent = n;
+      tex(formula, seq.tex);
+      const v = values(seq, n);
+      let extra = [];
+      let isOut = null;
+      const hlines = [];
+      if (withBounds) {
+        const m = +mS.input.value;
+        const M = +MS.input.value;
+        mS.out.textContent = fmt(m);
+        MS.out.textContent = fmt(M);
+        extra = [m, M];
+        hlines.push({ y: M, label: 'M' }, { y: m, label: 'm' });
+        isOut = (i, x) => x > M || x < m;
+        const bad = v.filter((x) => x > M || x < m).length;
+        readout.className = 'readout ' + (bad ? 'bad' : 'good');
+        readout.textContent = bad
+          ? `${bad} of the first ${n} terms escape [m, M]. These numbers are not bounds for this sequence.`
+          : `All of the first ${n} terms lie in [m, M]. Now increase n. Do they stay there forever?`;
+      }
+      const [yMin, yMax] = range(v, extra);
+      plot.draw({ n, yMin, yMax, series: [{ vals: v }], isOut, hlines });
+
+      const shown = v.slice(0, 6).map((x, i) => `a${sub(i + 1)} = ${fmt(x)}`);
+      terms.textContent = shown.join(',  ') + (n > 6 ? `,  …,  a${sub(n)} = ${fmt(v[n - 1])}` : '');
+    }
+
+    resetBounds();
+    update();
+  }
+
+  // ------------------------------------------------------------ epsilon game
+  function epsgame(root) {
+    const keys = (root.dataset.seqs || 'inv,altinv,frac,slow,alt').split(',');
+    const W = +root.dataset.n || 60;
+
+    const sel = seqSelect(keys, () => { reset(); update(); });
+    const LS = slider('candidate L', { min: 0, max: 1, step: 0.001 }, update);
+    const eS = slider('ε', { min: 0, max: 100, value: 70 }, update);
+    const reveal = h('button', { type: 'button', text: 'Show the true limit' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(
+      h('div', { class: 'w-title', html: 'The <span style="text-transform:none">ε</span>-band game' }),
+      h('div', { class: 'controls' }, sel, LS.wrap, eS.wrap, reveal),
+      formula, plotBox, readout,
+    );
+    const plot = makePlot(plotBox);
+    let vals = [];
+    let yr = [0, 1];
+    let note = '';
+
+    const epsOf = (v) => Math.pow(10, -2.5 + (2.5 * v) / 100); // 0.0032 … 1
+
+    function reset() {
+      const seq = SEQ[sel.value];
+      vals = values(seq, W);
+      yr = range(vals);
+      LS.input.min = yr[0]; LS.input.max = yr[1]; LS.input.step = (yr[1] - yr[0]) / 1000;
+      LS.input.value = (yr[0] + yr[1]) / 2 + (yr[1] - yr[0]) * 0.18;
+      note = '';
+      tex(formula, seq.tex);
+    }
+
+    reveal.addEventListener('click', () => {
+      const seq = SEQ[sel.value];
+      if (seq.L == null) {
+        note = 'This sequence has no limit: whatever L you choose, a small enough ε leaves infinitely many terms outside the band.';
+      } else {
+        LS.input.value = seq.L;
+        note = '';
+      }
+      update();
+    });
+
+    function update() {
+      const L = +LS.input.value;
+      const eps = epsOf(+eS.input.value);
+      LS.out.textContent = fmt(L);
+      eS.out.textContent = fmt(eps);
+      const isOut = (i, v) => Math.abs(v - L) >= eps;
+      plot.draw({ n: W, yMin: yr[0], yMax: yr[1], series: [{ vals }], band: { L, eps }, isOut });
+
+      let last = 0;
+      vals.forEach((v, i) => { if (isOut(i + 1, v)) last = i + 1; });
+      let msg;
+      let cls;
+      if (last === 0) {
+        msg = `Every term we can see is inside the band. N = 1 works for ε = ${fmt(eps)}. Now make ε smaller.`;
+        cls = 'good';
+      } else if (last > W * 0.85) {
+        msg = `Terms are still escaping at n = ${last}, near the end of what we can see. Suspicious: is L really the limit? Or does this ε just need a very large N?`;
+        cls = 'bad';
+      } else {
+        msg = `The last term outside the band is a${sub(last)}. From N = ${last + 1} on, every term we can see stays inside. Shrink ε: what happens to N?`;
+        cls = 'good';
+      }
+      readout.className = 'readout ' + cls;
+      readout.textContent = note ? note : msg;
+    }
+
+    reset();
+    update();
+  }
+
+  // ---------------------------------------------------------------- squeeze
+  function squeeze(root) {
+    if (root.dataset.mode === 'fun') { squeezeFun(root); return; }
+    const nS = slider('terms n', { min: 5, max: 150, value: 30 }, update);
+    const plotBox = h('div');
+    root.append(
+      h('div', { class: 'w-title', text: 'Squeezed between −1/n and 1/n' }),
+      h('div', { class: 'controls' }, nS.wrap),
+      plotBox,
+    );
+    const plot = makePlot(plotBox);
+    function update() {
+      const n = +nS.input.value;
+      nS.out.textContent = n;
+      const up = values({ f: (k) => 1 / k }, n);
+      const lo = up.map((x) => -x);
+      const a = values(SEQ.sinn, n);
+      plot.draw({
+        n, yMin: -1.1, yMax: 1.1,
+        series: [{ vals: up, line: true }, { vals: lo, line: true }, { vals: a }],
+      });
+    }
+    update();
+  }
+
+
+  // squeeze for functions: data-fun="xsin1x" (needs FUN[key].bound)
+  function squeezeFun(root) {
+    const F = FUN[root.dataset.fun || 'xsin1x'];
+    const wS = slider('zoom', { min: 0, max: 100, value: 0 }, update);
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(
+      h('div', { class: 'w-title', text: root.dataset.title || 'Squeezed near 0' }),
+      h('div', { class: 'controls' }, wS.wrap), formula, plotBox, readout,
+    );
+    const plot = makeFPlot(plotBox);
+    tex(formula, `-|x| \\le ${F.tex.replace('f(x)=', '')} \\le |x|`, true);
+    function update() {
+      const w = Math.pow(10, -(+wS.input.value) / 25) * F.view[1];
+      wS.out.textContent = `±${fmt(w)}`;
+      plot.draw({
+        view: [-w, w, -1.2 * w, 1.2 * w],
+        curves: [{ f: F.bound, cls: 'bound' }, { f: (x) => -F.bound(x), cls: 'bound' }, { f: F.f, breaks: F.breaks, n: 3000 }],
+        holes: [[0, 0]],
+      });
+      readout.textContent = 'Zoom in as far as you like: the graph always stays between the dashed lines −|x| and |x|, and both go to 0.';
+    }
+    update();
+  }
+
+  // -------------------------------------------------------------------- quiz
+  function quiz(root) {
+    const data = readJSON(root);
+    if (!data) return;
+    const items = data.questions || data;
+    const title = data.title || 'Check yourself';
+    root.append(h('div', { class: 'w-title', text: title }));
+    const score = h('div', { class: 'score' });
+    let answered = 0;
+    let correct = 0;
+
+    items.forEach((q) => {
+      const why = h('div', { class: 'why' });
+      const opts = h('div', { class: 'opts' });
+      q.options.forEach((txt, i) => {
+        const b = h('button', { type: 'button', html: txt });
+        b.addEventListener('click', () => {
+          if (opts.dataset.done) return;
+          opts.dataset.done = '1';
+          answered++;
+          if (i === q.answer) correct++;
+          [...opts.children].forEach((c, j) => {
+            if (j === q.answer) c.classList.add('right');
+            else if (j === i) c.classList.add('wrong');
+          });
+          why.innerHTML = (i === q.answer ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + (q.why || '');
+          typeset(why);
+          if (answered === items.length) score.textContent = `Score: ${correct} / ${items.length}`;
+        });
+        opts.append(b);
+      });
+      root.append(h('div', { class: 'qitem' }, h('div', { class: 'prompt', html: q.q }), opts, why));
+    });
+    root.append(score);
+  }
+
+  // ---------------------------------------------------------------- classify
+  function classify(root) {
+    const data = readJSON(root);
+    if (!data) return;
+    const cols = (data.cols || null) || [
+      { key: 'mono', label: 'Monotone?', opts: [['', '—'], ['inc', 'increasing'], ['dec', 'decreasing'], ['neither', 'neither']] },
+      { key: 'bdd', label: 'Bounded?', opts: [['', '—'], ['yes', 'yes'], ['no', 'no']] },
+      { key: 'conv', label: 'Convergent?', opts: [['', '—'], ['yes', 'yes'], ['no', 'no']] },
+    ];
+    const tbody = h('tbody');
+    const cells = [];
+    data.rows.forEach((row) => {
+      const f = h('td');
+      tex(f, row.tex);
+      const tr = h('tr', null, f);
+      cols.forEach((c) => {
+        const sel = h('select', { 'aria-label': c.label }, ...c.opts.map(([v, t]) => h('option', { value: v, text: t })));
+        const td = h('td', null, sel);
+        cells.push({ td, sel, want: row[c.key] });
+        tr.append(td);
+      });
+      tbody.append(tr);
+    });
+    const result = h('span');
+    const check = h('button', { type: 'button', class: 'primary', text: 'Check' });
+    const show = h('button', { type: 'button', text: 'Show answers' });
+    check.addEventListener('click', () => {
+      let ok = 0;
+      cells.forEach((c) => {
+        const good = c.sel.value === c.want;
+        if (good) ok++;
+        c.td.className = c.sel.value ? (good ? 'ok' : 'no') : '';
+      });
+      result.textContent = `${ok} / ${cells.length} correct`;
+    });
+    show.addEventListener('click', () => {
+      cells.forEach((c) => { c.sel.value = c.want; c.td.className = 'ok'; });
+      result.textContent = 'Answers shown. For each "no", can you name the reason?';
+    });
+    root.append(
+      h('div', { class: 'w-title', text: data.title || 'Classify' }),
+      h('div', { class: 'tablewrap' }, h('table', null,
+        h('thead', null, h('tr', null, h('th', { text: data.head || 'Sequence' }), ...cols.map((c) => h('th', { text: c.label })))),
+        tbody)),
+      h('div', { class: 'actions' }, check, show, result),
+    );
+  }
+
+  // ----------------------------------------------------------------- stepper
+  function stepper(root) {
+    const panels = [...root.querySelectorAll(':scope > .panel')];
+    if (!panels.length) return;
+    let k = 1;
+    const back = h('button', { type: 'button', text: '‹ Back' });
+    const next = h('button', { type: 'button', class: 'primary', text: 'Next ›' });
+    const count = h('span', { class: 'count' });
+    function show() {
+      panels.forEach((p, i) => p.classList.toggle('shown', i < k));
+      back.disabled = k === 1;
+      next.disabled = k === panels.length;
+      count.textContent = `${k} / ${panels.length}`;
+    }
+    back.addEventListener('click', () => { k = Math.max(1, k - 1); show(); });
+    next.addEventListener('click', () => { k = Math.min(panels.length, k + 1); show(); });
+    root.append(h('div', { class: 'nav' }, back, next, count));
+    show();
+  }
+
+  // ----------------------------------------------------------------- predict
+  function predict(root) {
+    const target = document.getElementById(root.dataset.target);
+    const options = (root.dataset.options || '').split('|');
+    const answer = root.dataset.answer != null ? +root.dataset.answer : null;
+    if (target) target.classList.add('gated', 'locked');
+    const fb = h('div', { class: 'fb' });
+    const opts = h('div', { class: 'opts' });
+    const unlock = () => target && target.classList.remove('locked');
+    options.forEach((txt, i) => {
+      const b = h('button', { type: 'button', html: txt });
+      b.addEventListener('click', () => {
+        if (opts.dataset.done) return;
+        opts.dataset.done = '1';
+        b.classList.add('chosen');
+        if (answer != null) {
+          opts.children[answer].classList.add('right');
+          if (i !== answer) b.classList.add('wrong');
+        }
+        fb.innerHTML = (answer == null ? '' : i === answer ? '<b>Good prediction.</b> ' : '<b>Interesting, let’s check.</b> ')
+          + (root.dataset.explain || 'Now test it below.');
+        typeset(fb);
+        unlock();
+      });
+      opts.append(b);
+    });
+    const skip = h('button', { type: 'button', class: 'skip', text: 'skip' });
+    skip.addEventListener('click', () => { unlock(); skip.remove(); });
+    const q = h('div', { class: 'q' });
+    while (root.firstChild) q.append(root.firstChild);
+    root.classList.add('widget');
+    root.append(h('div', { class: 'w-title', text: 'Predict first' }), q, opts, skip, fb);
+  }
+
+  // -------------------------------------------------------------------- vote
+  function vote(root) {
+    const key = root.dataset.key;
+    const options = (root.dataset.options || 'Yes|No|Not sure').split('|');
+    const revisit = root.dataset.revisit === 'true';
+    const storeKey = key + (revisit ? ':after' : ':before');
+    const result = h('div', { class: 'result' });
+    const opts = h('div', { class: 'opts' });
+    const q = h('div', { class: 'q' });
+    while (root.firstChild) q.append(root.firstChild);
+    root.classList.add('widget', 'vote');
+
+    function mark(choice) {
+      [...opts.children].forEach((b) => b.classList.toggle('chosen', b.dataset.v === choice));
+      const before = store.get(key + ':before');
+      if (revisit) {
+        result.textContent = before
+          ? `At the start you answered “${before}”. Now: “${choice}”.`
+          : `Your answer: “${choice}”.`;
+      } else {
+        result.textContent = `Your answer: “${choice}”. We’ll come back to this at the end.`;
+      }
+    }
+    options.forEach((txt) => {
+      const b = h('button', { type: 'button', text: txt, 'data-v': txt });
+      b.addEventListener('click', () => { store.set(storeKey, txt); mark(txt); });
+      opts.append(b);
+    });
+    root.append(h('div', { class: 'w-title', text: revisit ? 'Vote again' : 'Quick vote' }), q, opts, result);
+    const prev = store.get(storeKey);
+    if (prev) mark(prev);
+    else if (revisit && store.get(key + ':before')) {
+      result.textContent = `At the start you answered “${store.get(key + ':before')}”. What do you say now?`;
+    }
+  }
+
+  // -------------------------------------------------------- newton (exact)
+  function newtonTable(root) {
+    const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a < 0n ? -a : a; };
+    const DIG = 24;
+    const sqrt2 = '1.414213562373095048801688';
+    function decimal(p, q) {
+      const ip = p / q;
+      const frac = ((p % q) * 10n ** BigInt(DIG)) / q;
+      return `${ip}.${frac.toString().padStart(DIG, '0')}`;
+    }
+    const rows = [[2n, 1n]];
+    const tbody = h('tbody');
+    const next = h('button', { type: 'button', class: 'primary', text: 'Next term' });
+    const reset = h('button', { type: 'button', text: 'Reset' });
+
+    function render() {
+      tbody.replaceChildren();
+      rows.forEach(([p, q], i) => {
+        const ps = p.toString();
+        const qs = q.toString();
+        const fracTxt = ps.length + qs.length > 28
+          ? `p/q with ${ps.length} and ${qs.length} digits`
+          : `${ps}/${qs}`;
+        const d = decimal(p, q);
+        let k = 0;
+        while (k < d.length && d[k] === sqrt2[k]) k++;
+        const dec = h('td', { class: 'dec' }, h('span', { class: 'same', text: d.slice(0, k) }), d.slice(k));
+        const errDigits = (q * q).toString().length - 1;
+        const err = i === 0 ? '2' : `1/q² ≈ 10^−${errDigits}`;
+        tbody.append(h('tr', null,
+          h('td', { text: String(i + 1) }), h('td', { text: fracTxt }), dec, h('td', { text: err })));
+      });
+      next.disabled = rows.length >= 8;
+    }
+    next.addEventListener('click', () => {
+      const [p, q] = rows[rows.length - 1];
+      let np = p * p + 2n * q * q;
+      let nq = 2n * p * q;
+      const g = gcd(np, nq);
+      np /= g; nq /= g;
+      rows.push([np, nq]);
+      render();
+    });
+    reset.addEventListener('click', () => { rows.length = 1; render(); });
+
+    root.append(
+      h('div', { class: 'w-title', text: 'Newton’s method for √2, in exact fractions' }),
+      h('div', { class: 'tablewrap' }, h('table', null,
+        h('thead', null, h('tr', null,
+          h('th', { text: 'n' }), h('th', { text: 'aₙ = p/q' }),
+          h('th', { text: 'decimal (green = digits of √2)' }), h('th', { text: 'aₙ² − 2' }))),
+        tbody)),
+      h('div', { class: 'controls', style: 'margin-top:12px' }, next, reset),
+    );
+    render();
+  }
+
+  // -------------------------------------------------------- zeno (stepper)
+  function zeno(root) {
+    const fig = root.querySelector('.zeno-fig');
+    const steps = [...root.querySelectorAll('.zeno-steps [data-k]')];
+    const W = 600;
+    const H = 190;
+    const x0 = 40;
+    const x1 = 560;
+    const X = (t) => x0 + t * (x1 - x0);
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'zeno-svg', role: 'img',
+      'aria-label': 'Partial sums of one half plus one quarter plus one eighth, filling the interval from 0 to 1' }, fig);
+
+    function draw(k, final) {
+      svg.replaceChildren();
+      s('rect', { x: X(0), y: 90, width: X(1) - X(0), height: 30, rx: 4, class: 'track' }, svg);
+      for (let i = 1; i <= k; i++) {
+        const a = 1 - Math.pow(2, -(i - 1));
+        const b = 1 - Math.pow(2, -i);
+        s('rect', { x: X(a), y: 91, width: Math.max(0.5, X(b) - X(a) - 1), height: 28,
+          class: i % 2 ? 'seg-a' : 'seg-b' }, svg);
+      }
+      [[0, '0'], [0.5, '½'], [0.75, '¾'], [0.875, '⅞'], [1, '1']].forEach(([t, lab], j) => {
+        if (j > 0 && j < 4 && j > k) return;
+        s('line', { x1: X(t), x2: X(t), y1: 122, y2: 132, class: 'small' }, svg);
+        s('text', { x: X(t), y: 152, 'text-anchor': 'middle', class: 'small' }, svg).textContent = lab;
+      });
+      const big = s('text', { x: W / 2, y: 50, 'text-anchor': 'middle', class: 'big' }, svg);
+      if (final) {
+        big.textContent = 'sₙ = 1 − 1/2ⁿ  →  1';
+      } else if (k === 0) {
+        big.textContent = 'Distance to cover: 1';
+      } else {
+        const den = Math.pow(2, k);
+        big.textContent = `s${sub(k)} = ${den - 1}/${den} = ${fmt(1 - 1 / den)}`;
+        s('text', { x: W / 2, y: 182, 'text-anchor': 'middle', class: 'small' }, svg).textContent =
+          `still missing: 1/${den}`;
+      }
+    }
+
+    let i = 0;
+    const back = h('button', { type: 'button', text: '‹ Back' });
+    const next = h('button', { type: 'button', class: 'primary', text: 'Next step ›' });
+    const count = h('span', { class: 'count' });
+    function show() {
+      steps.forEach((st, j) => st.classList.toggle('shown', j === i));
+      draw(+steps[i].dataset.k, steps[i].dataset.final === 'true');
+      back.disabled = i === 0;
+      next.disabled = i === steps.length - 1;
+      count.textContent = `${i + 1} / ${steps.length}`;
+    }
+    back.addEventListener('click', () => { i = Math.max(0, i - 1); show(); });
+    next.addEventListener('click', () => { i = Math.min(steps.length - 1, i + 1); show(); });
+    root.append(h('div', { class: 'nav' }, back, next, count));
+    show();
+  }
+
+  // -------------------------------------------------------------- functions
+  // label, tex, f (NaN where undefined; isolated values go in `dot`),
+  // a (the point x → a), L / left / right (limits; ±Infinity, null = none),
+  // view [xMin, xMax, yMin, yMax], holes / dots [[x, y]], breaks (x where the
+  // graph is cut), vas / has (asymptotes), inf {pos, neg} (limits at ±∞).
+  const FUN = {
+    hole:   { label: '(x² − 4)/(x − 2)', tex: 'f(x)=\\dfrac{x^2-4}{x-2}', f: (x) => (x * x - 4) / (x - 2),
+      a: 2, L: 4, left: 4, right: 4, view: [-1, 5, -1, 7], holes: [[2, 4]],
+      note: 'For $x\\ne2$, $f(x)=x+2$. The point $x=2$ is not in the domain, yet the limit is $4$.' },
+    sinx:   { label: 'sin(x)/x', tex: 'f(x)=\\dfrac{\\sin x}{x}', f: (x) => Math.sin(x) / x,
+      a: 0, L: 1, left: 1, right: 1, view: [-13, 13, -0.4, 1.25], holes: [[0, 1]], has: [0], inf: { pos: 0, neg: 0 } },
+    cosq:   { label: '(1 − cos x)/x²', tex: 'f(x)=\\dfrac{1-\\cos x}{x^2}', f: (x) => (1 - Math.cos(x)) / (x * x),
+      a: 0, L: 0.5, left: 0.5, right: 0.5, view: [-8, 8, -0.1, 0.6], holes: [[0, 0.5]] },
+    sign:   { label: '|x|/x', tex: 'f(x)=\\dfrac{|x|}{x}', f: (x) => Math.abs(x) / x,
+      a: 0, L: null, left: -1, right: 1, edL: 1, view: [-3, 3, -2, 2], breaks: [0], holes: [[0, -1], [0, 1]],
+      note: 'The one-sided limits exist but differ, so the limit does not exist.' },
+    piece:  { label: 'piecewise (Sheet 2, Q5)', tex: 'f(x)=\\begin{cases}x^2 & x<1\\\\ 3 & x=1\\\\ 2-x & 1<x\\le2\\\\ \\frac{1}{x-2} & x>2\\end{cases}',
+      f: (x) => (x < 1 ? x * x : x === 1 ? NaN : x <= 2 ? 2 - x : 1 / (x - 2)),
+      a: 1, fa: 3, L: 1, left: 1, right: 1, view: [-2, 5, -1, 4.5], breaks: [1, 2], holes: [[1, 1]], dots: [[1, 3], [2, 0]], vas: [2], has: [0],
+      note: 'The value $f(1)=3$ plays no role. At $x=2$: left limit $0$, right limit $+\\infty$.' },
+    recip:  { label: '1/x', tex: 'f(x)=\\dfrac{1}{x}', f: (x) => 1 / x,
+      a: 0, L: null, left: -Infinity, right: Infinity, view: [-4, 4, -6, 6], breaks: [0], vas: [0], has: [0], inf: { pos: 0, neg: 0 } },
+    recip2: { label: '1/x²', tex: 'f(x)=\\dfrac{1}{x^2}', f: (x) => 1 / (x * x),
+      a: 0, L: Infinity, left: Infinity, right: Infinity, view: [-4, 4, -1, 9], breaks: [0], vas: [0], has: [0], inf: { pos: 0, neg: 0 } },
+    sin1x:  { label: 'sin(1/x)', tex: 'f(x)=\\sin\\dfrac{1}{x}', f: (x) => Math.sin(1 / x),
+      a: 0, L: null, left: null, right: null, view: [-1, 1, -1.5, 1.5], breaks: [0],
+      note: 'Infinitely many oscillations near $0$: no one-sided limit either.' },
+    xsin1x: { label: 'x·sin(1/x)', tex: 'f(x)=x\\sin\\dfrac{1}{x}', f: (x) => x * Math.sin(1 / x),
+      a: 0, L: 0, left: 0, right: 0, view: [-0.5, 0.5, -0.5, 0.5], breaks: [0], holes: [[0, 0]], bound: (x) => Math.abs(x) },
+    lin:    { label: '3x + 1', tex: 'f(x)=3x+1', f: (x) => 3 * x + 1, a: 1, L: 4, left: 4, right: 4, view: [-1, 3, -2, 10] },
+    sq:     { label: 'x²', tex: 'f(x)=x^2', f: (x) => x * x, a: 3, L: 9, left: 9, right: 9, view: [0, 5, -2, 22] },
+    rat:    { label: '(2x² + 1)/(x² + 3)', tex: 'f(x)=\\dfrac{2x^2+1}{x^2+3}', f: (x) => (2 * x * x + 1) / (x * x + 3),
+      a: null, view: [-20, 20, -0.5, 2.6], has: [2], inf: { pos: 2, neg: 2 },
+      note: 'Divide by $x^2$: $\\dfrac{2+1/x^2}{1+3/x^2}\\to2$ at both ends.' },
+    sqrtq:  { label: '√(x² + 1)/(2x + 1)', tex: 'f(x)=\\dfrac{\\sqrt{x^2+1}}{2x+1}', f: (x) => Math.sqrt(x * x + 1) / (2 * x + 1),
+      a: null, view: [-15, 15, -2, 2], breaks: [-0.5], vas: [-0.5], has: [0.5, -0.5], inf: { pos: 0.5, neg: -0.5 },
+      note: '$\\sqrt{x^2}=|x|$: for $x&lt;0$ the numerator behaves like $-x$, so the two ends differ.' },
+    expo:   { label: 'eˣ', tex: 'f(x)=e^{x}', f: (x) => Math.exp(x), a: null, view: [-6, 3, -1, 12], has: [0], inf: { pos: Infinity, neg: 0 } },
+    // Session 3: continuity and asymptotes. fa = f(a) when f(a) is not just
+    // f.f(a) (contcheck); slants [[m, q]] draw the lines y = mx + q.
+    remov:  { label: '(x² − 1)/(x − 1), with f(1) = 3', tex: 'f(x)=\\begin{cases}\\dfrac{x^2-1}{x-1} & x\\ne1\\\\ 3 & x=1\\end{cases}',
+      f: (x) => (x === 1 ? NaN : (x * x - 1) / (x - 1)), a: 1, fa: 3, L: 2, left: 2, right: 2, view: [-2, 4, -1, 5],
+      holes: [[1, 2]], dots: [[1, 3]],
+      note: 'The limit is $2$, the value is $3$. Redefine $f(1)=2$ and the gap closes: a <b>removable</b> discontinuity.' },
+    floor:  { label: '⌊x⌋ (floor)', tex: 'f(x)=\\lfloor x\\rfloor', f: (x) => Math.floor(x), a: 1, L: null, left: 0, right: 1,
+      view: [-2.5, 3.5, -3, 4], breaks: [-2, -1, 0, 1, 2, 3],
+      holes: [[-1, -2], [0, -1], [1, 0], [2, 1], [3, 2]], dots: [[-2, -2], [-1, -1], [0, 0], [1, 1], [2, 2], [3, 3]],
+      note: 'At every integer the graph <b>jumps</b> by $1$. It is continuous from the right, not from the left.' },
+    asy1:   { label: '(x² + 1)/(x − 1)', tex: 'f(x)=\\dfrac{x^2+1}{x-1}', f: (x) => (x * x + 1) / (x - 1),
+      a: 1, L: null, left: -Infinity, right: Infinity, view: [-8, 10, -14, 18], breaks: [1], vas: [1], slants: [[1, 1]],
+      inf: { pos: Infinity, neg: -Infinity },
+      note: 'Long division: $f(x)=x+1+\\frac{2}{x-1}$, and $\\frac{2}{x-1}\\to0$ at both ends, so $y=x+1$ is a <b>slant asymptote</b>.' },
+    asy2:   { label: '(x² − 1)/(x² − 2x − 3)', tex: 'f(x)=\\dfrac{x^2-1}{x^2-2x-3}',
+      f: (x) => (x === -1 ? NaN : (x * x - 1) / (x * x - 2 * x - 3)),
+      a: 3, L: null, left: -Infinity, right: Infinity, view: [-7, 11, -5, 7], breaks: [3], holes: [[-1, 0.5]], vas: [3], has: [1],
+      inf: { pos: 1, neg: 1 },
+      note: 'Factor: $\\frac{(x-1)(x+1)}{(x-3)(x+1)}$. The factor $x+1$ cancels: a <b>hole</b> at $x=-1$ (height $\\frac12$), not an asymptote. The zero $x=3$ survives: a vertical asymptote.' },
+    rootsl: { label: '√(x² + 1)', tex: 'f(x)=\\sqrt{x^2+1}', f: (x) => Math.sqrt(x * x + 1),
+      a: null, view: [-6, 6, -1, 7], slants: [[1, 0], [-1, 0]], inf: { pos: Infinity, neg: Infinity },
+      note: '$\\sqrt{x^2+1}-|x|=\\frac{1}{\\sqrt{x^2+1}+|x|}\\to0$: slant asymptote $y=x$ on the right, $y=-x$ on the left.' },
+    logist: { label: 'eˣ/(eˣ + 1)', tex: 'f(x)=\\dfrac{e^x}{e^x+1}', f: (x) => 1 / (1 + Math.exp(-x)),
+      a: null, view: [-8, 8, -0.3, 1.3], has: [0, 1], inf: { pos: 1, neg: 0 },
+      note: 'Two different horizontal asymptotes: $y=1$ on the right, $y=0$ on the left. (This is the “sigmoid” of machine learning.)' },
+  };
+
+  const limTxt = (v) => (v == null ? 'does not exist' : v === Infinity ? '+∞' : v === -Infinity ? '−∞' : fmt(v));
+
+  /** Graph of functions y = f(x) on a fixed window. */
+  function makeFPlot(parent, W = 640, H = 320) {
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot', role: 'img' }, parent);
+    const M = { l: 54, r: 14, t: 12, b: 30 };
+    const id = 'm105clip' + ++clipCounter;
+    const api = { svg, draw, X: null, Y: null };
+
+    function draw(o) {
+      svg.replaceChildren();
+      const [x0, x1, y0, y1] = o.view;
+      const pw = W - M.l - M.r;
+      const ph = H - M.t - M.b;
+      const X = (x) => M.l + ((x - x0) / (x1 - x0)) * pw;
+      const Y = (y) => M.t + ((y1 - y) / (y1 - y0)) * ph;
+      api.X = X; api.Y = Y;
+      const defs = s('defs', null, svg);
+      s('rect', { x: M.l, y: M.t, width: pw, height: ph }, s('clipPath', { id }, defs));
+
+      const grid = s('g', { class: 'grid' }, svg);
+      for (const t of ticks(y0, y1, 5)) {
+        s('line', { x1: M.l, x2: W - M.r, y1: Y(t), y2: Y(t) }, grid);
+        s('text', { x: M.l - 8, y: Y(t) + 4, 'text-anchor': 'end', class: 'tick' }, svg).textContent = fmt(t);
+      }
+      for (const t of ticks(x0, x1, 7)) {
+        s('line', { x1: X(t), x2: X(t), y1: M.t, y2: H - M.b }, grid);
+        s('text', { x: X(t), y: H - M.b + 18, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = fmt(t);
+      }
+      if (y0 < 0 && y1 > 0) s('line', { x1: M.l, x2: W - M.r, y1: Y(0), y2: Y(0), class: 'axis' }, svg);
+      if (x0 < 0 && x1 > 0) s('line', { x1: X(0), x2: X(0), y1: M.t, y2: H - M.b, class: 'axis' }, svg);
+
+      const area = s('g', { 'clip-path': `url(#${id})` }, svg);
+      if (o.window) {
+        const { a, d } = o.window;
+        s('rect', { x: X(a - d), y: M.t, width: Math.max(1, X(a + d) - X(a - d)), height: ph, class: 'window' }, area);
+        for (const x of [a - d, a + d]) s('line', { x1: X(x), x2: X(x), y1: M.t, y2: H - M.b, class: 'window-line' }, area);
+      }
+      if (o.band) {
+        const { L, eps } = o.band;
+        const top = Y(Math.min(y1, L + eps));
+        const bot = Y(Math.max(y0, L - eps));
+        if (bot > top) s('rect', { x: M.l, y: top, width: pw, height: bot - top, class: 'band' }, area);
+        s('line', { x1: M.l, x2: W - M.r, y1: Y(L), y2: Y(L), class: 'band-line' }, area);
+      }
+      for (const v of o.vas || []) s('line', { x1: X(v), x2: X(v), y1: M.t, y2: H - M.b, class: 'asym' }, area);
+      for (const v of o.has || []) s('line', { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), class: 'asym' }, area);
+      for (const [m, q] of o.slants || []) s('line', { x1: X(x0), x2: X(x1), y1: Y(m * x0 + q), y2: Y(m * x1 + q), class: 'asym' }, area);
+      for (const hl of o.hlines || []) {
+        s('line', { x1: M.l, x2: W - M.r, y1: Y(hl.y), y2: Y(hl.y), class: 'hline' }, area);
+        if (hl.label) s('text', { x: W - M.r - 4, y: Y(hl.y) - 5, 'text-anchor': 'end', class: 'hlabel' }, area).textContent = hl.label;
+      }
+      const span = y1 - y0;
+      for (const c of o.curves || []) {
+        const a = c.from ?? x0;
+        const b = c.to ?? x1;
+        const n = c.n || 1500;
+        const br = c.breaks || [];
+        let d = '';
+        let pen = false;
+        let px = null;
+        for (let i = 0; i <= n; i++) {
+          const x = a + ((b - a) * i) / n;
+          const y = c.f(x);
+          if (px != null && br.some((k) => (px - k) * (x - k) <= 0)) pen = false;
+          px = x;
+          if (!isFinite(y)) { pen = false; continue; }
+          const yy = Math.max(y0 - 2 * span, Math.min(y1 + 2 * span, y));
+          d += (pen ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(yy).toFixed(1);
+          pen = true;
+        }
+        s('path', { d, class: 'curve' + (c.cls ? ' ' + c.cls : '') }, area);
+      }
+      for (const [x, y] of o.holes || []) s('circle', { cx: X(x), cy: Y(y), r: 5.5, class: 'hole' }, area);
+      for (const [x, y] of o.dots || []) s('circle', { cx: X(x), cy: Y(y), r: 5.5, class: 'dot' }, area);
+      for (const m of o.marks || []) {
+        if (!isFinite(m.y)) continue;
+        s('line', { x1: X(m.x), x2: X(m.x), y1: Y(m.y), y2: Y(Math.max(y0, Math.min(y1, 0))), class: 'drop' }, area);
+        s('circle', { cx: X(m.x), cy: Y(m.y), r: 5, class: 'mark' }, area);
+      }
+    }
+    return api;
+  }
+
+  const funSelect = (keys, onChange) => {
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: FUN[k].label })));
+    sel.addEventListener('change', onChange);
+    return sel;
+  };
+
+  const baseLayer = (F) => ({
+    view: F.view, curves: [{ f: F.f, breaks: F.breaks }],
+    holes: F.holes, dots: F.dots, vas: F.vas, has: F.has, slants: F.slants,
+  });
+
+  function limitsHTML(F) {
+    const parts = [];
+    if (F.a != null) {
+      parts.push(`As $x\\to${F.a}^-$: ${limTxt(F.left)}. As $x\\to${F.a}^+$: ${limTxt(F.right)}. `
+        + `Limit as $x\\to${F.a}$: <b>${limTxt(F.L)}</b>.`);
+    }
+    if (F.inf) parts.push(`As $x\\to+\\infty$: <b>${limTxt(F.inf.pos)}</b>. As $x\\to-\\infty$: <b>${limTxt(F.inf.neg)}</b>.`);
+    if (F.note) parts.push(F.note);
+    return parts.join(' ');
+  }
+
+  // ------------------------------------------------------------ fplot
+  // data-funs="hole,sign,recip"; data-ask="left|inf" sets the question.
+  function fplot(root) {
+    const keys = (root.dataset.funs || 'hole,sign,recip').split(',');
+    const sel = funSelect(keys, () => { shown = false; update(); });
+    const reveal = h('button', { type: 'button', text: 'Show the limits' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const readout = h('div', { class: 'readout' });
+    const controls = h('div', { class: 'controls' }, keys.length > 1 ? sel : null, reveal);
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'Read the graph' }), controls, formula, plotBox, readout);
+    const plot = makeFPlot(plotBox);
+    let shown = false;
+    reveal.addEventListener('click', () => { shown = true; update(); });
+
+    function update() {
+      const F = FUN[sel.value];
+      tex(formula, F.tex, true);
+      plot.draw(baseLayer(F));
+      if (shown) {
+        readout.innerHTML = limitsHTML(F);
+      } else {
+        const q = [];
+        if (F.a != null) q.push(`What happens as $x\\to${F.a}$ from the left? From the right?`);
+        if (F.inf) q.push('And as $x\\to\\pm\\infty$?');
+        readout.innerHTML = q.join(' ') + ' Decide, then reveal.';
+      }
+      typeset(readout);
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ approach
+  // x → a from both sides: points on the graph and a table of values.
+  function approach(root) {
+    const keys = (root.dataset.funs || 'hole,sinx,sign,sin1x').split(',');
+    const sel = funSelect(keys, update);
+    const kS = slider('closeness k', { min: 1, max: 8, value: 1, step: 1 }, update);
+    const zoom = h('input', { type: 'checkbox' });
+    zoom.addEventListener('change', update);
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const tbody = h('tbody');
+    const readout = h('div', { class: 'readout' });
+    root.append(
+      h('div', { class: 'w-title', text: root.dataset.title || 'Approach from both sides' }),
+      h('div', { class: 'controls' }, sel, kS.wrap, h('label', null, zoom, 'zoom to the window')),
+      formula, plotBox,
+      h('div', { class: 'tablewrap' }, h('table', { class: 'vals' },
+        h('thead', null, h('tr', null,
+          h('th', { text: 'x = a − 10⁻ᵏ' }), h('th', { text: 'f(x)' }),
+          h('th', { text: 'x = a + 10⁻ᵏ' }), h('th', { text: 'f(x)' }))),
+        tbody)),
+      readout,
+    );
+    const plot = makeFPlot(plotBox);
+    const sup = (k) => '⁻' + String(k).replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+
+    function update() {
+      const F = FUN[sel.value];
+      const a = F.a;
+      const k = +kS.input.value;
+      kS.out.textContent = `±10${sup(k)}`;
+      tex(formula, F.tex, true);
+      const hh = Math.pow(10, -k);
+      const layer = baseLayer(F);
+      layer.marks = [{ x: a - hh, y: F.f(a - hh) }, { x: a + hh, y: F.f(a + hh) }];
+      layer.window = { a, d: hh };
+      if (zoom.checked) {
+        const w = 3 * hh;
+        const ys = [];
+        for (let i = -200; i <= 200; i++) { const y = F.f(a + (w * i) / 200); if (isFinite(y)) ys.push(y); }
+        let [lo, hi] = ys.length ? range(ys) : [F.view[2], F.view[3]];
+        lo = Math.max(lo, F.view[2]); hi = Math.min(hi, F.view[3]);
+        if (hi - lo < 1e-12) { lo -= 1e-6; hi += 1e-6; }
+        layer.view = [a - w, a + w, lo, hi];
+      }
+      plot.draw(layer);
+      tbody.replaceChildren();
+      for (let j = 1; j <= k; j++) {
+        const d = Math.pow(10, -j);
+        const xl = a - d;
+        const xr = a + d;
+        tbody.append(h('tr', null,
+          h('td', { text: fmt(xl) }), h('td', { text: fmt(F.f(xl)) }),
+          h('td', { text: fmt(xr) }), h('td', { text: fmt(F.f(xr)) })));
+      }
+      readout.className = 'readout';
+      readout.textContent = k < 8
+        ? 'Move k up: x gets 10 times closer to a each step. Do the values settle? To the same number on both sides?'
+        : 'Ten-millionths and beyond: the computer’s rounding starts to show. The limit is a statement about all x near a, not about a table.';
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ epsdelta
+  function epsdelta(root) {
+    const keys = (root.dataset.funs || 'lin,sq,sign').split(',');
+    const sel = funSelect(keys, update);
+    const eS = slider('ε', { min: 0, max: 100, value: 75 }, update);
+    const dS = slider('δ', { min: 0, max: 100, value: 90 }, update);
+    const zoom = h('input', { type: 'checkbox' });
+    zoom.addEventListener('change', update);
+    const find = h('button', { type: 'button', text: 'Find a δ' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(
+      h('div', { class: 'w-title', html: 'The <span style="text-transform:none">ε–δ</span> game' }),
+      h('div', { class: 'controls' }, sel, eS.wrap, dS.wrap, h('label', null, zoom, 'zoom'), find),
+      formula, plotBox, readout,
+    );
+    const plot = makeFPlot(plotBox);
+    const epsOf = (v) => Math.pow(10, -2 + (2.3 * v) / 100); // 0.01 … 2
+    const delOf = (v) => Math.pow(10, -3 + (3 * v) / 100); // 0.001 … 1
+    const vOfDel = (d) => (100 * (Math.log10(d) + 3)) / 3;
+    const Lof = (F) => (F.edL != null ? F.edL : F.L);
+
+    function check(F, L, eps, d) {
+      const a = F.a;
+      let worst = null;
+      const test = (x) => {
+        const y = F.f(x);
+        if (!isFinite(y) || Math.abs(y - L) >= eps) {
+          if (!worst || Math.abs(x - a) < Math.abs(worst.x - a)) worst = { x, y };
+        }
+      };
+      for (let i = 1; i < 400; i++) {
+        const t = i / 400;
+        test(a - d * t); test(a + d * t);
+      }
+      test(a - d * 1e-6); test(a + d * 1e-6); test(a - d * 0.9999); test(a + d * 0.9999);
+      return worst;
+    }
+
+    find.addEventListener('click', () => {
+      const F = FUN[sel.value];
+      const L = Lof(F);
+      const eps = epsOf(+eS.input.value);
+      let lo = 0.001;
+      if (check(F, L, eps, lo)) {
+        dS.input.value = 0;
+        update('Even δ = 0.001 fails. Shrinking δ does not help: L is not the limit here.');
+        return;
+      }
+      let hi = 1;
+      if (!check(F, L, eps, hi)) lo = hi;
+      else for (let i = 0; i < 40; i++) { const m = Math.sqrt(lo * hi); if (check(F, L, eps, m)) hi = m; else lo = m; }
+      dS.input.value = Math.floor(vOfDel(lo));
+      update();
+    });
+
+    function update(extra) {
+      const F = FUN[sel.value];
+      const L = Lof(F);
+      const a = F.a;
+      const eps = epsOf(+eS.input.value);
+      const d = delOf(+dS.input.value);
+      eS.out.textContent = fmt(eps);
+      dS.out.textContent = fmt(d);
+      tex(formula, `${F.tex.replace('f(x)=', 'f(x)=')}\\qquad \\lim_{x\\to ${a}} f(x) \\overset{?}{=} ${fmt(L)}`, true);
+      const bad = check(F, L, eps, d);
+      const layer = baseLayer(F);
+      layer.curves = [{ f: F.f, breaks: F.breaks, cls: 'faint' },
+        { f: F.f, breaks: (F.breaks || []), from: a - d, to: a + d, cls: bad ? 'bad' : 'good' }];
+      layer.band = { L, eps };
+      layer.window = { a, d };
+      if (zoom.checked) {
+        const w = Math.max(4 * d, 1e-6);
+        const hgt = Math.max(4 * eps, 1e-6);
+        layer.view = [a - w, a + w, L - hgt, L + hgt];
+      }
+      plot.draw(layer);
+      if (typeof extra === 'string') {
+        readout.className = 'readout bad';
+        readout.textContent = extra;
+      } else if (bad) {
+        readout.className = 'readout bad';
+        readout.textContent = `Not yet: x = ${fmt(bad.x)} is within δ of ${a}, but f(x) = ${fmt(bad.y)} is outside the ε-band. Shrink δ.`;
+      } else {
+        readout.className = 'readout good';
+        readout.textContent = `This δ works for this ε: every x with 0 < |x − ${a}| < ${fmt(d)} lands in the band. Now the opponent shrinks ε…`;
+      }
+    }
+    update();
+  }
+
+  // ---------------------------------------------------------- unit circle
+  function unitcircle(root) {
+    const xS = slider('angle x (rad)', { min: 0.02, max: 1.15, step: 0.01, value: 0.8 }, update);
+    const fig = h('div', { class: 'uc-fig' });
+    const vals = h('div', { class: 'uc-vals' });
+    root.append(
+      h('div', { class: 'w-title', text: root.dataset.title || 'Three areas on the unit circle' }),
+      h('div', { class: 'controls' }, xS.wrap), h('div', { class: 'uc-wrap' }, fig, vals),
+    );
+    const W = 380;
+    const H = 500;
+    const R = 230;
+    const ox = 50;
+    const oy = 470;
+    const P = (x, y) => `${(ox + R * x).toFixed(1)},${(oy - R * y).toFixed(1)}`;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'uc-svg', role: 'img',
+      'aria-label': 'Unit circle with the triangle, sector and tangent triangle for angle x' }, fig);
+
+    function update() {
+      const x = +xS.input.value;
+      xS.out.textContent = x.toFixed(2);
+      const c = Math.cos(x);
+      const sn = Math.sin(x);
+      const t = Math.tan(x);
+      svg.replaceChildren();
+      s('line', { x1: ox - 20, y1: oy, x2: W - 10, y2: oy, class: 'ax' }, svg);
+      s('line', { x1: ox, y1: oy + 20, x2: ox, y2: 10, class: 'ax' }, svg);
+      s('path', { d: `M${P(1, 0)} A${R} ${R} 0 0 0 ${P(0, 1)}`, class: 'circ' }, svg);
+      s('polygon', { points: `${P(0, 0)} ${P(1, 0)} ${P(1, t)}`, class: 'big' }, svg);
+      s('path', { d: `M${P(0, 0)} L${P(1, 0)} A${R} ${R} 0 0 0 ${P(c, sn)} Z`, class: 'sector' }, svg);
+      s('polygon', { points: `${P(0, 0)} ${P(1, 0)} ${P(c, sn)}`, class: 'small' }, svg);
+      s('line', { x1: ox + R * c, y1: oy, x2: ox + R * c, y2: oy - R * sn, class: 'sinseg' }, svg);
+      s('line', { x1: ox + R, y1: oy, x2: ox + R, y2: oy - R * t, class: 'tanseg' }, svg);
+      s('circle', { cx: ox + R * c, cy: oy - R * sn, r: 5, class: 'pt' }, svg);
+      const lab = (txt, X, Y, cls) => { s('text', { x: X, y: Y, class: cls || 'lab' }, svg).textContent = txt; };
+      lab('1', ox + R - 4, oy + 22);
+      lab('O', ox - 18, oy + 22);
+      lab('sin x', ox + R * c - 48, oy - R * sn / 2, 'lab s');
+      lab('tan x', ox + R + 8, oy - R * t / 2, 'lab t');
+      lab('x', ox + 40, oy - 10, 'lab');
+      vals.innerHTML = '';
+      const rows = [
+        ['small triangle', '\\tfrac12\\sin x', 0.5 * sn, 'small'],
+        ['sector', '\\tfrac12 x', 0.5 * x, 'sector'],
+        ['big triangle', '\\tfrac12\\tan x', 0.5 * t, 'big'],
+      ];
+      rows.forEach(([name, f, v, cls]) => {
+        const k = h('span');
+        tex(k, f);
+        vals.append(h('div', { class: 'uc-row ' + cls }, h('span', { class: 'sw' }), h('span', { text: name + ': ' }), k,
+          h('span', { class: 'num', text: ' = ' + v.toFixed(4) })));
+      });
+      const r1 = h('div', { class: 'uc-ratio' });
+      tex(r1, `\\cos x = ${c.toFixed(4)} \;\\le\; \\dfrac{\\sin x}{x} = ${(sn / x).toFixed(4)} \;\\le\; 1`, true);
+      vals.append(r1);
+    }
+    update();
+  }
+
+  // ---------------------------------------------------------------- growth
+  const GROWTH = [
+    { key: 'log', label: 'log₂ n', f: (n) => Math.log2(n), l10: (n) => Math.log10(Math.log2(n)) },
+    { key: 'sqrt', label: '√n', f: (n) => Math.sqrt(n), l10: (n) => 0.5 * Math.log10(n) },
+    { key: 'lin', label: 'n', f: (n) => n, l10: (n) => Math.log10(n) },
+    { key: 'nlog', label: 'n log₂ n', f: (n) => n * Math.log2(n), l10: (n) => Math.log10(n) + Math.log10(Math.log2(n)) },
+    { key: 'sq', label: 'n²', f: (n) => n * n, l10: (n) => 2 * Math.log10(n) },
+    { key: 'cube', label: 'n³', f: (n) => n * n * n, l10: (n) => 3 * Math.log10(n) },
+    { key: 'exp', label: '2ⁿ', f: (n) => Math.pow(2, n), l10: (n) => n * Math.log10(2) },
+    { key: 'fact', label: 'n!', f: (n) => { let p = 1; for (let k = 2; k <= n; k++) p *= k; return p; },
+      l10: (n) => { if (n > 1e5) return (n * Math.log(n) - n + 0.5 * Math.log(2 * Math.PI * n)) / Math.LN10;
+        let sm = 0; for (let k = 2; k <= n; k++) sm += Math.log10(k); return sm; } },
+  ];
+
+  function humanTime(l10ns) {
+    // l10ns = log10 of a time in nanoseconds
+    if (l10ns < 3) return `${fmt(Math.pow(10, l10ns))} ns`;
+    const sec = l10ns - 9;
+    const units = [[-6, 'µs'], [-3, 'ms'], [0, 's'], [Math.log10(60), 'min'], [Math.log10(3600), 'h'],
+      [Math.log10(86400), 'days'], [Math.log10(3.156e7), 'years']];
+    let u = units[0];
+    for (const v of units) if (sec >= v[0]) u = v;
+    const val = sec - u[0];
+    if (u[1] === 'years' && val > 9) {
+      const age = val - Math.log10(1.38e10);
+      return age > 0 ? `≈ 10^${Math.floor(age)} × the age of the universe` : `≈ ${Math.pow(10, val).toExponential(1)} years`;
+    }
+    return `${+Math.pow(10, val).toPrecision(3)} ${u[1]}`;
+  }
+
+  function growth(root) {
+    const on = new Set((root.dataset.on || 'log,lin,nlog,sq,exp,fact').split(','));
+    const NS = slider('n up to', { min: 8, max: 60, value: 20 }, update);
+    const logY = h('input', { type: 'checkbox' });
+    logY.addEventListener('change', update);
+    const chips = h('div', { class: 'chips' });
+    GROWTH.forEach((g, i) => {
+      const cb = h('input', { type: 'checkbox' });
+      cb.checked = on.has(g.key);
+      cb.addEventListener('change', () => { if (cb.checked) on.add(g.key); else on.delete(g.key); update(); });
+      chips.append(h('label', { class: 'chip g' + i }, cb, h('span', { class: 'sw' }), g.label));
+    });
+    const plotBox = h('div');
+    const legend = h('div', { class: 'terms' });
+    const nSel = h('select', { 'aria-label': 'Input size n' },
+      ...[10, 20, 50, 100, 1000, 1e6].map((v) => h('option', { value: v, text: 'n = ' + v.toLocaleString('en') })));
+    nSel.value = '50';
+    nSel.addEventListener('change', update);
+    const tbody = h('tbody');
+    root.append(
+      h('div', { class: 'w-title', text: root.dataset.title || 'Who wins as n → ∞?' }),
+      h('div', { class: 'controls' }, NS.wrap, h('label', null, logY, 'log scale')),
+      chips, plotBox, legend,
+      h('div', { class: 'controls', style: 'margin-top:12px' }, h('span', { text: 'Running time at 1 ns per step,' }), nSel),
+      h('div', { class: 'tablewrap' }, h('table', { class: 'vals' }, tbody)),
+    );
+    const W = 640;
+    const H = 300;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot', role: 'img' }, plotBox);
+    const M = { l: 60, r: 14, t: 12, b: 30 };
+
+    function update() {
+      const N = +NS.input.value;
+      NS.out.textContent = N;
+      const log = logY.checked;
+      const act = GROWTH.map((g, i) => ({ g, i })).filter(({ g }) => on.has(g.key));
+      const val = (g, n) => (log ? g.l10(n) : g.f(n));
+      let yMax = 1;
+      act.forEach(({ g }) => { yMax = Math.max(yMax, val(g, N)); });
+      const yMin = log ? Math.min(0, ...act.map(({ g }) => val(g, 1.5))) : 0;
+      const pw = W - M.l - M.r;
+      const ph = H - M.t - M.b;
+      const X = (n) => M.l + ((n - 1) / (N - 1)) * pw;
+      const Y = (y) => M.t + ((yMax - y) / (yMax - yMin)) * ph;
+      svg.replaceChildren();
+      const grid = s('g', { class: 'grid' }, svg);
+      for (const t of ticks(yMin, yMax, 5)) {
+        s('line', { x1: M.l, x2: W - M.r, y1: Y(t), y2: Y(t) }, grid);
+        s('text', { x: M.l - 8, y: Y(t) + 4, 'text-anchor': 'end', class: 'tick' }, svg).textContent =
+          log ? (Number.isInteger(t) ? `10^${t}` : '') : fmt(t);
+      }
+      for (const t of ticks(1, N, 6)) {
+        if (t < 1) continue;
+        s('text', { x: X(t), y: H - M.b + 18, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = t;
+      }
+      s('text', { x: W - M.r, y: H - 4, 'text-anchor': 'end', class: 'tick' }, svg).textContent = 'n →';
+      act.forEach(({ g, i }) => {
+        const pts = [];
+        const step = g.key === 'fact' ? 1 : (N - 1) / 300;
+        for (let n = g.key === 'fact' ? 1 : 1.0001; n <= N + 1e-9; n += step) {
+          const y = Math.min(val(g, n), yMax * 4 + 10);
+          pts.push(`${X(n).toFixed(1)},${Y(y).toFixed(1)}`);
+        }
+        s('polyline', { points: pts.join(' '), class: 'curve g' + i }, svg);
+      });
+      legend.textContent = log
+        ? 'Log scale: a straight line means exponential growth; polynomials bend down and flatten.'
+        : 'Linear scale: once 2ⁿ or n! is on, everything else looks flat. Try the log scale.';
+      const n = +nSel.value;
+      tbody.replaceChildren();
+      act.forEach(({ g, i }) => {
+        tbody.append(h('tr', null, h('td', null, h('span', { class: 'chip-dot g' + i }), g.label),
+          h('td', { text: humanTime(g.l10(n)) })));
+      });
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ contcheck
+  // Three conditions for continuity at a, checked one at a time.
+  // data-funs="lin,remov,floor,hole,recip,sin1x"
+  function contcheck(root) {
+    const keys = (root.dataset.funs || 'lin,remov,floor,hole,recip2,sin1x').split(',');
+    const sel = funSelect(keys, () => { step = 0; update(); });
+    const next = h('button', { type: 'button', class: 'primary', text: 'Next check' });
+    const reset = h('button', { type: 'button', text: 'Start again' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const list = h('ol', { class: 'cc-list' });
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'Is f continuous at a? Three checks' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, next, reset), formula, plotBox, list, readout);
+    const plot = makeFPlot(plotBox);
+    let step = 0;
+    next.addEventListener('click', () => { step++; update(); });
+    reset.addEventListener('click', () => { step = 0; update(); });
+
+    function analyse(F) {
+      const v = F.fa !== undefined ? F.fa : F.f(F.a);
+      const defined = v != null && isFinite(v);
+      const lim = F.L != null && isFinite(F.L);
+      const eq = defined && lim && Math.abs(v - F.L) < 1e-12;
+      let type;
+      if (eq) type = '<b>continuous</b> at $a$.';
+      else if (lim) type = 'a <b>removable</b> discontinuity: the limit exists; (re)define $f(a)=L$ to fix it.';
+      else if (isFinite(F.left) && isFinite(F.right) && F.left != null && F.right != null) type = 'a <b>jump</b> discontinuity: both one-sided limits are finite but different.';
+      else if ([F.left, F.right].some((t) => t === Infinity || t === -Infinity)) type = 'an <b>infinite</b> discontinuity: a vertical asymptote at $x=a$.';
+      else type = 'an <b>essential (oscillating)</b> discontinuity: no one-sided limit exists.';
+      return { v, defined, lim, eq, type };
+    }
+
+    function update() {
+      const F = FUN[sel.value];
+      const A = analyse(F);
+      tex(formula, F.tex + `\\qquad a=${F.a}`, true);
+      plot.draw(Object.assign(baseLayer(F), { window: { a: F.a, d: (F.view[1] - F.view[0]) / 60 } }));
+      const items = [
+        `Is $f(a)$ defined? ${A.defined ? `Yes: $f(${F.a})=${fmt(A.v)}$.` : 'No: $a$ is not in the domain.'}`,
+        `Does $\\lim_{x\\to a}f(x)$ exist (finite)? ${A.lim ? `Yes: it is $${fmt(F.L)}$.`
+          : `No: from the left ${limTxt(F.left)}, from the right ${limTxt(F.right)}.`}`,
+        `Is $\\lim_{x\\to a}f(x)=f(a)$? ${A.eq ? 'Yes.' : A.defined && A.lim ? `No: $${fmt(F.L)}\\ne${fmt(A.v)}$.` : 'Cannot hold: a previous check failed.'}`,
+      ];
+      list.replaceChildren(...items.map((t, i) => h('li', { class: i < step ? (t.includes('Yes') ? 'ok' : 'no') : 'hidden',
+        html: i < step ? t : ['Is $f(a)$ defined?', 'Does the limit exist?', 'Do they agree?'][i] })));
+      next.disabled = step >= 3;
+      if (step >= 3) {
+        readout.className = 'readout ' + (A.eq ? 'good' : 'bad');
+        readout.innerHTML = `Verdict: ${A.type}` + (F.note ? ' ' + F.note : '');
+      } else {
+        readout.className = 'readout';
+        readout.innerHTML = 'Predict each answer from the picture, then press <b>Next check</b>.';
+      }
+      typeset(list); typeset(readout);
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ bisect
+  // Bisection = binary search for a sign change (IVT made into an algorithm).
+  const BIS = {
+    cubic: { label: 'x³ − x − 1 on [1, 2]', tex: 'f(x)=x^3-x-1', f: (x) => x * x * x - x - 1, a: 1, b: 2 },
+    cosx:  { label: 'cos x − x on [0, 1]', tex: 'f(x)=\\cos x-x', f: (x) => Math.cos(x) - x, a: 0, b: 1 },
+    sqrt2: { label: 'x² − 2 on [1, 2]', tex: 'f(x)=x^2-2', f: (x) => x * x - 2, a: 1, b: 2 },
+  };
+  function bisect(root) {
+    const keys = (root.dataset.funs || 'cubic,cosx,sqrt2').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: BIS[k].label })));
+    const one = h('button', { type: 'button', class: 'primary', text: 'One step' });
+    const ten = h('button', { type: 'button', text: '+10 steps' });
+    const reset = h('button', { type: 'button', text: 'Reset' });
+    const zoomBox = h('input', { type: 'checkbox' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const tbody = h('tbody');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'Bisection: halve the interval, keep the sign change' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, one, ten, reset, h('label', null, zoomBox, ' zoom to [a, b]')),
+      formula, plotBox,
+      h('div', { class: 'tablewrap' }, h('table', { class: 'vals' },
+        h('thead', null, h('tr', null, ...['n', 'a', 'b', 'm = (a+b)/2', 'sign f(m)', 'width b − a'].map((t) => h('th', { text: t })))),
+        tbody)),
+      readout);
+    const plot = makeFPlot(plotBox, 640, 280);
+    let B, rows;
+    const digits = () => Math.min(16, 4 + Math.ceil(rows.length * 0.31));
+    const num = (x) => x.toFixed(digits());
+
+    function start() {
+      B = BIS[sel.value];
+      rows = [{ a: B.a, b: B.b, m: null, fm: null }];
+      render();
+    }
+    function step() {
+      const r = rows[rows.length - 1];
+      const m = (r.a + r.b) / 2;
+      const fm = B.f(m);
+      r.m = m; r.fm = fm;
+      if (fm === 0) { rows.push({ a: m, b: m, m: null, fm: null }); return false; }
+      const left = B.f(r.a) * fm < 0;
+      const nxt = left ? { a: r.a, b: m } : { a: m, b: r.b };
+      const stalled = nxt.a === r.a && nxt.b === r.b;
+      rows.push(Object.assign(nxt, { m: null, fm: null }));
+      return !stalled;
+    }
+    function render() {
+      const r = rows[rows.length - 1];
+      const n = rows.length - 1;
+      tex(formula, `${B.tex},\\quad f(${B.a})=${fmt(B.f(B.a))},\\ f(${B.b})=${fmt(B.f(B.b))}\\ \\text{(opposite signs)}`, true);
+      let x0 = B.a - 0.25, x1 = B.b + 0.25;
+      if (zoomBox.checked && n > 0) { const w = Math.max(r.b - r.a, 1e-15); x0 = r.a - w; x1 = r.b + w; }
+      const ys = [];
+      for (let i = 0; i <= 60; i++) ys.push(B.f(x0 + ((x1 - x0) * i) / 60));
+      let y0 = Math.min(0, ...ys), y1 = Math.max(0, ...ys);
+      const pad = (y1 - y0) * 0.12 || 1; y0 -= pad; y1 += pad;
+      plot.draw({ view: [x0, x1, y0, y1], window: { a: (r.a + r.b) / 2, d: (r.b - r.a) / 2 },
+        curves: [{ f: B.f }], marks: rows.slice(-6, -1).map((q) => ({ x: q.m, y: q.fm })) });
+      tbody.replaceChildren(...rows.slice(-12).map((q, k) => {
+        const i = rows.length - Math.min(rows.length, 12) + k;
+        return h('tr', null, h('td', { text: String(i) }), h('td', { text: num(q.a) }), h('td', { text: num(q.b) }),
+          h('td', { text: q.m == null ? '' : num(q.m) }),
+          h('td', { text: q.fm == null ? '' : q.fm > 0 ? '+' : q.fm < 0 ? '−' : '0' }),
+          h('td', { text: (q.b - q.a).toExponential(2) }));
+      }));
+      const need = Math.ceil(Math.log2((B.b - B.a) / 1e-6));
+      readout.innerHTML = `After $${n}$ steps the root lies in an interval of width $\\frac{${B.b - B.a}}{2^{${n}}}\\approx${fmt(r.b - r.a)}$. `
+        + `Width below $10^{-6}$ needs $n\\ge\\log_2(10^{6})$, i.e. <b>${need} steps</b>. Each step = one evaluation of $f$ and one bit of the answer.`
+        + (r.b - r.a < 1e-15 * Math.max(1, Math.abs(r.a)) ? ' <b>Now the interval cannot shrink any more:</b> $a$ and $b$ are neighbouring floating-point numbers.' : '');
+      typeset(readout);
+    }
+    one.addEventListener('click', () => { step(); render(); });
+    ten.addEventListener('click', () => { for (let i = 0; i < 10; i++) if (!step()) break; render(); });
+    reset.addEventListener('click', start);
+    sel.addEventListener('change', start);
+    zoomBox.addEventListener('change', render);
+    start();
+  }
+
+  // ------------------------------------------------------------ evt
+  // Is the maximum / minimum attained? Closed vs open, continuous vs not.
+  const EVTC = {
+    closed: { label: 'x² on [−1, 2]', tex: 'f(x)=x^2\\ \\text{on}\\ [-1,2]', f: (x) => x * x, a: -1, b: 2,
+      view: [-1.8, 2.8, -1, 5], dots: [[-1, 1], [2, 4]], max: [2, 4], min: [0, 0],
+      note: 'Continuous on a closed, bounded interval: the maximum $4$ (at $x=2$) and the minimum $0$ (at $x=0$) are attained, as the EVT promises.' },
+    open: { label: 'x on (0, 1)', tex: 'f(x)=x\\ \\text{on}\\ (0,1)', f: (x) => x, a: 0, b: 1,
+      view: [-0.5, 1.5, -0.4, 1.4], holes: [[0, 0], [1, 1]], sup: 1, inf: 0,
+      note: 'Values come arbitrarily close to $1$ and to $0$ but never reach them: $\\sup=1$, $\\inf=0$, <b>no max, no min</b>. The interval is not closed.' },
+    recip: { label: '1/x on (0, 1]', tex: 'f(x)=\\dfrac1x\\ \\text{on}\\ (0,1]', f: (x) => 1 / x, a: 0, b: 1,
+      view: [-0.3, 1.5, -1, 12], dots: [[1, 1]], vas: [0], min: [1, 1],
+      note: 'The minimum $1$ is attained at $x=1$, but $f$ is <b>unbounded</b> near $0$: no maximum. The interval is not closed at $0$.' },
+    jump: { label: 'a jump on [0, 2]', tex: 'f(x)=\\begin{cases}x & 0\\le x<1\\\\ x-\\tfrac32 & 1\\le x\\le2\\end{cases}',
+      f: (x) => (x < 1 ? x : x - 1.5), a: 0, b: 2, breaks: [1],
+      view: [-0.5, 2.5, -0.9, 1.4], dots: [[0, 0], [1, -0.5], [2, 0.5]], holes: [[1, 1]], sup: 1, min: [1, -0.5],
+      note: 'Closed interval, not continuous: $\\sup f=1$ is approached as $x\\to1^-$ but never attained, so there is <b>no maximum</b>. (The minimum $-\\tfrac12$ is attained at $x=1$.)' },
+  };
+  function evt(root) {
+    const keys = (root.dataset.cases || 'closed,open,recip,jump').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a case' },
+      ...keys.map((k) => h('option', { value: k, text: EVTC[k].label })));
+    const reveal = h('button', { type: 'button', text: 'Show max and min' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'Does f attain a maximum and a minimum?' }),
+      h('div', { class: 'controls' }, sel, reveal), formula, plotBox, readout);
+    const plot = makeFPlot(plotBox, 640, 290);
+    let shown = false;
+    reveal.addEventListener('click', () => { shown = true; update(); });
+    sel.addEventListener('change', () => { shown = false; update(); });
+
+    function update() {
+      const C = EVTC[sel.value];
+      tex(formula, C.tex, true);
+      const o = { view: C.view, curves: [{ f: C.f, from: C.a, to: C.b, breaks: C.breaks }], holes: C.holes, dots: C.dots, vas: C.vas };
+      if (shown) {
+        o.marks = [C.max, C.min].filter(Boolean).map(([x, y]) => ({ x, y }));
+        o.hlines = [];
+        if (C.sup != null && !C.max) o.hlines.push({ y: C.sup, label: `sup = ${fmt(C.sup)}, not attained` });
+        if (C.inf != null && !C.min) o.hlines.push({ y: C.inf, label: `inf = ${fmt(C.inf)}, not attained` });
+        readout.innerHTML = C.note;
+      } else {
+        readout.innerHTML = 'Is there a highest point on the graph? A lowest? Decide, then reveal.';
+      }
+      plot.draw(o);
+      typeset(readout);
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ progress bar
+  function progressBar() {
+    const bar = document.querySelector('.progress');
+    if (!bar) return;
+    const onScroll = () => {
+      const d = document.documentElement;
+      const p = d.scrollTop / Math.max(1, d.scrollHeight - d.clientHeight);
+      bar.style.transform = `scaleX(${Math.min(1, Math.max(0, p))})`;
+    };
+    document.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  // ------------------------------------------------------------------ boot
+  const WIDGETS = {
+    explorer, epsgame, squeeze, quiz, classify, stepper, predict, vote, newton: newtonTable, zeno,
+    fplot, approach, epsdelta, unitcircle, growth, contcheck, bisect, evt,
+  };
+
+  // Scale down slides that are taller than the screen (not on phones).
+  // Returns true if any slide's scale changed.
+  function fitSlides(all) {
+    const on = window.innerWidth > 640;
+    let changed = false;
+    all.forEach((sl) => {
+      const col = sl.querySelector('.col');
+      if (!col) return;
+      const before = col.style.zoom;
+      col.style.zoom = '';
+      let z = '';
+      if (on) {
+        const cs = getComputedStyle(sl);
+        const avail = window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        const natural = col.scrollHeight;
+        if (natural > avail) z = Math.max(0.6, avail / natural).toFixed(3);
+      }
+      col.style.zoom = z;
+      if (z !== before) changed = true;
+    });
+    return changed;
+  }
+
+  // ---------------------------------------------------- slide navigation
+  // n / p, PageDown / PageUp and ← / → (presentation clickers) move one slide.
+  // A slide taller than the screen is paged through before moving on.
+  // ?present adds projector styling (larger type, wider columns).
+  function slides() {
+    if (new URLSearchParams(location.search).has('present')) {
+      document.documentElement.classList.add('present');
+    }
+    const all = [...document.querySelectorAll('.slide')];
+    if (!all.length) return;
+
+    const counter = h('div', { class: 'slide-count', 'aria-hidden': 'true' });
+    document.body.append(counter);
+
+    let fitTimer = 0;
+    // refit, keeping the same slide (and position within it) on screen
+    const refitNow = () => {
+      const k = current(window.scrollY);
+      const off = window.scrollY - all[k].offsetTop;
+      if (!fitSlides(all)) return;
+      window.scrollTo({ top: all[k].offsetTop + off, behavior: 'instant' });
+      updateCount();
+    };
+    const refit = () => { clearTimeout(fitTimer); fitTimer = setTimeout(refitNow, 60); };
+    window.addEventListener('resize', refit);
+    document.addEventListener('click', refit);
+    document.addEventListener('toggle', refit, true);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    window.addEventListener('load', refit);
+    const current = (y) => {
+      let k = 0;
+      all.forEach((sl, j) => { if (sl.offsetTop <= y + 4) k = j; });
+      return k;
+    };
+    const updateCount = () => {
+      counter.textContent = `${current(window.scrollY + window.innerHeight * 0.35) + 1} / ${all.length}`;
+    };
+    document.addEventListener('scroll', updateCount, { passive: true });
+    updateCount();
+
+    let lastJump = { top: 0, at: 0 };
+    const KEYS = { n: 1, p: -1, PageDown: 1, PageUp: -1, ArrowRight: 1, ArrowLeft: -1 };
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest && e.target.closest('input, select, textarea, [contenteditable]')) return;
+      const dir = KEYS[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      // while a smooth scroll is still running, continue from its target
+      const y = Date.now() - lastJump.at < 150 ? lastJump.top : window.scrollY;
+      const vh = window.innerHeight;
+      const k = current(y);
+      const top = all[k].offsetTop;
+      const bottom = top + all[k].offsetHeight;
+      let target;
+      if (dir > 0) {
+        if (bottom > y + vh + 4) target = Math.min(y + vh * 0.85, bottom - vh);
+        else if (k + 1 < all.length) target = all[k + 1].offsetTop;
+      } else if (y > top + 4) {
+        target = Math.max(top, y - vh * 0.85);
+      } else if (k > 0) {
+        target = all[k - 1].offsetTop;
+      }
+      if (target == null) return;
+      lastJump = { top: target, at: Date.now() };
+      window.scrollTo({ top: target, behavior: 'instant' });
+      updateCount();
+    });
+  }
+
+  function boot() {
+    slides();
+    document.querySelectorAll('[data-widget]').forEach((node) => {
+      const fn = WIDGETS[node.dataset.widget];
+      if (!fn) return;
+      try { fn(node); } catch (e) { console.error('Widget failed:', node.dataset.widget, e); }
+    });
+    typeset(document.body);
+    progressBar();
+    fitSlides([...document.querySelectorAll('.slide')]);
+    const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target) window.scrollTo({ top: target.offsetTop, behavior: 'instant' });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  window.M105 = { SEQ, FUN, makePlot, makeFPlot };
+})();
