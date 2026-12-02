@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Limits of Functions</title>
+<meta name="description" content="Math105 Calculus 1, Session 2: limit laws, squeeze and monotone convergence for sequences; limits of functions, one-sided and infinite limits, the ε–δ definition, sin x / x and growth rates.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/widgets.js"></script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+
+<main>
+
+<!-- ================================================================ TITLE -->
+<section class="slide slide-title" id="top">
+  <div class="col">
+    <div class="eyebrow">Math105 · Calculus 1 · Session 2</div>
+    <h1>Getting close without arriving</h1>
+    <p class="lede">We finish the story of sequences, then move from $n \to \infty$ to $x \to a$: limits of functions, one-sided and infinite limits, the $\varepsilon$–$\delta$ definition, and who wins as $x$ grows.</p>
+    <div data-widget="vote" data-key="sinx" data-options="0|1|Nothing: it is 0/0|Not sure">
+      Before anything else: what does $\dfrac{\sin x}{x}$ approach as $x \to 0$?
+    </div>
+    <p class="note">At $x = 0$ the formula reads $\frac00$, which means nothing. The question is what happens <em>near</em> $0$.</p>
+    <nav class="toc" aria-label="Contents">
+      <a href="#closing">00 Closing Session 1</a>
+      <a href="#warmup">01 Warm-up</a>
+      <a href="#approach">02 x → a</a>
+      <a href="#onesided">03 One-sided &amp; infinite</a>
+      <a href="#atinf">04 At infinity</a>
+      <a href="#epsdelta">05 ε–δ</a>
+      <a href="#computing">06 Computing limits</a>
+      <a href="#sinx">07 sin x / x</a>
+      <a href="#growth">08 Growth</a>
+      <a href="#wrap">09 Wrap-up</a>
+      <a href="#practice">10 Practice</a>
+    </nav>
+  </div>
+</section>
+
+<!-- ================================================================ 00 CLOSING S1 -->
+<section class="slide" id="closing">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 1</div>
+    <h2>Where we stopped</h2>
+    <p>Last time: sequences, monotone and bounded sequences, the definition
+    $$a_n \to L \iff \forall \varepsilon &gt; 0\ \ \exists N\ \ \forall n \ge N:\ |a_n - L| &lt; \varepsilon,$$
+    and two properties: a limit is <b>unique</b>, and every convergent sequence is <b>bounded</b>.</p>
+    <p>Proving every limit from the definition is slow. Today’s first job: tools that let us <em>compute</em> limits, and a theorem that guarantees a limit exists even when we cannot name it.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 1</div>
+    <h2>Limit laws and the squeeze</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · Limit laws</div>
+      <p>If $a_n \to a$ and $b_n \to b$, then $a_n + b_n \to a + b$, $\ c\,a_n \to c\,a$, $\ a_n b_n \to ab$, and, if $b \ne 0$, $\ \frac{a_n}{b_n} \to \frac{a}{b}$.</p>
+    </div>
+    <p>Example: compute $\displaystyle \lim_{n\to\infty} \frac{3n^2 + 1}{n^2 - 5}$.</p>
+    <details><summary>Show the solution</summary>
+      <p>$\displaystyle \frac{3n^2 + 1}{n^2 - 5} = \frac{3 + 1/n^2}{1 - 5/n^2} \to \frac{3 + 0}{1 - 0} = 3$. Divide by the dominant power, then apply the laws.</p>
+    </details>
+    <div class="box thm">
+      <div class="tag">Theorem · Squeeze</div>
+      <p>If $b_n \le a_n \le c_n$ for all $n$ (from some index on) and $b_n \to L$, $c_n \to L$, then $a_n \to L$.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 1</div>
+    <h2>Squeezing sin(n)/n</h2>
+    <p>Since $-1 \le \sin n \le 1$, we get $-\frac1n \le \frac{\sin n}{n} \le \frac1n$, so $\frac{\sin n}{n} \to 0$, even though $\sin n$ itself has no limit.</p>
+    <div class="widget" data-widget="squeeze"></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 1</div>
+    <h2>Monotone + bounded</h2>
+    <p>Bounded alone is not enough, and monotone alone is not enough. Together they are.</p>
+    <div class="box thm">
+      <div class="tag">Theorem · Monotone convergence</div>
+      <p>Every increasing sequence that is bounded above converges, and its limit is $\sup_n a_n$. Likewise, every decreasing sequence that is bounded below converges, to $\inf_n a_n$.</p>
+    </div>
+    <p>This is really a statement about the real numbers. It relies on the <b>completeness axiom</b>: every non-empty set of reals that is bounded above has a <em>least</em> upper bound (supremum) in $\mathbb R$. The rationals $\mathbb Q$ do not have this property, and Newton’s sequence shows why.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 1</div>
+    <h2>Newton’s method for √2</h2>
+    <p>Start from $a_1 = 2$ and repeat $a_{n+1} = \tfrac12\left(a_n + \tfrac2{a_n}\right)$. Every term is a fraction; the sequence is decreasing and bounded below by $\sqrt2$. In $\mathbb R$ it converges to $\sqrt 2$, which is <em>not</em> a fraction.</p>
+    <div class="widget newton" data-widget="newton"></div>
+    <details><summary>Why the limit must be $\sqrt2$</summary>
+      <p>Once we know $a_n \to L$ with $L &gt; 0$, also $a_{n+1} \to L$. Pass to the limit in the recursion: $L = \tfrac12\left(L + \tfrac2L\right)$, so $L^2 = 2$ and $L = \sqrt2$. This trick only works <em>after</em> convergence is known, for instance from monotone convergence.</p>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 1</div>
+    <h2>So, is 0.999… = 1?</h2>
+    <p>The only sensible meaning of $0.999\ldots$ is the limit of its truncations
+    $$a_n = 0.\underbrace{9\cdots9}_{n} = 1 - 10^{-n}.$$
+    This sequence is increasing and bounded above by $1$, so it converges, and $|a_n - 1| = 10^{-n} &lt; \varepsilon$ as soon as $n &gt; \log_{10}\frac1\varepsilon$. So $0.999\ldots = 1$. “Slightly less than 1” would have to be some $1 - \delta$ with $\delta &gt; 0$, but the terms eventually pass every such number.</p>
+    <div data-widget="vote" data-key="nines" data-revisit="true" data-options="Yes, equal|No, slightly less|Not sure">
+      So, is $0.999\ldots = 1$?
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 1</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "True or false? (sequences)",
+ "questions": [
+  {"q": "Every bounded sequence converges.", "options": ["True", "False"], "answer": 1, "why": "$(-1)^n$ is bounded and diverges."},
+  {"q": "Every increasing sequence converges.", "options": ["True", "False"], "answer": 1, "why": "$n^2$ increases and diverges to $+\\infty$."},
+  {"q": "An increasing sequence with $a_n \\le 7$ for all $n$ converges to $7$.", "options": ["True", "False"], "answer": 1, "why": "It converges to $\\sup a_n \\le 7$, not necessarily $7$: think of $1 - \\frac1n$."},
+  {"q": "If $a_n \\to 2$ and $b_n \\to 0$, then $\\frac{a_n}{b_n}$ converges.", "options": ["True", "False"], "answer": 1, "why": "The quotient law needs $b \\ne 0$. With $b_n = \\frac1n$ the quotient is $2n \\to \\infty$."},
+  {"q": "If $|a_n| \\to 0$ then $a_n \\to 0$.", "options": ["True", "False"], "answer": 0, "why": "$|a_n - 0| = \\big||a_n| - 0\\big|$: the two statements say the same thing."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 01 WARM-UP -->
+<section class="slide" id="warmup">
+  <div class="col">
+    <div class="eyebrow">01 · Warm-up</div>
+    <h2>Algebra that limits need</h2>
+    <p>Most limit computations are algebra first, limits second. Three moves come back all session:</p>
+    <div class="split">
+      <div class="stat"><div class="v">Factor</div><div class="l">$\dfrac{x^2-9}{x-3} = x+3$ for $x \ne 3$</div></div>
+      <div class="stat"><div class="v">Conjugate</div><div class="l">$\sqrt{x}-3 = \dfrac{x-9}{\sqrt x + 3}$</div></div>
+      <div class="stat"><div class="v">Bound</div><div class="l">$|x-3|&lt;1 \Rightarrow |x+3|&lt;7$</div></div>
+    </div>
+    <p>Sheet 2, Part A (Q1–Q3) practises exactly these. Five minutes in pairs.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Warm-up</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Warm-up check (not graded)",
+ "questions": [
+  {"q": "For $x \\ne 1$, $\\dfrac{x^3 - 1}{x - 1} =$", "options": ["$x^2 + x + 1$", "$x^2 + 1$", "$x^2 - x + 1$", "$x^2$"], "answer": 0,
+   "why": "$x^3 - 1 = (x-1)(x^2 + x + 1)$."},
+  {"q": "$\\dfrac{1/x - 1/2}{x - 2} =$ (for $x \\ne 0, 2$)", "options": ["$-\\dfrac{1}{2x}$", "$\\dfrac{1}{2x}$", "$\\dfrac{x-2}{2x}$", "$-2x$"], "answer": 0,
+   "why": "$\\frac1x - \\frac12 = \\frac{2-x}{2x} = -\\frac{x-2}{2x}$; divide by $x-2$."},
+  {"q": "For $0 &lt; x &lt; \\frac{\\pi}{2}$, which is true?", "options": ["$\\sin x &lt; x &lt; \\tan x$", "$x &lt; \\sin x &lt; \\tan x$", "$\\sin x &lt; \\tan x &lt; x$", "$\\tan x &lt; x &lt; \\sin x$"], "answer": 0,
+   "why": "We will see it with three areas on the unit circle in §07."},
+  {"q": "$1 - \\cos x =$", "options": ["$\\dfrac{\\sin^2 x}{1 + \\cos x}$", "$\\sin^2 x$", "$\\dfrac{\\sin x}{1 + \\cos x}$", "$\\cos^2 x$"], "answer": 0,
+   "why": "Multiply by $\\frac{1+\\cos x}{1+\\cos x}$ and use $1 - \\cos^2 x = \\sin^2 x$."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 02 APPROACH -->
+<section class="slide" id="approach">
+  <div class="col">
+    <div class="eyebrow">02 · From n → ∞ to x → a</div>
+    <h2>What happens near a point</h2>
+    <p>For sequences, $n$ marched off to infinity. Now $x$ is a real number that <b>approaches</b> a point $a$, from both sides, without ever being equal to $a$.</p>
+    <p>Example: $f(x) = \dfrac{x^2-4}{x-2}$ is not defined at $x = 2$. But for every $x \ne 2$, $f(x) = x + 2$, so near $2$ the values are near $4$. We write
+    $$\lim_{x \to 2} f(x) = 4.$$
+    The graph is a line with a <b>hole</b>: the limit sees the neighbourhood, not the point.</p>
+    <div data-widget="predict" data-target="appr1" data-options="Yes: the limit is 1|No: 0/0 has no value|It depends on the side" data-answer="0"
+         data-explain="The table settles towards $1$ from both sides. A table is evidence, not proof; the proof comes in §07.">
+      Does $\frac{\sin x}{x}$ have a limit as $x \to 0$? Commit, then look at the table on the next slide.
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · From n → ∞ to x → a</div>
+    <div id="appr1">
+      <div class="widget" data-widget="approach" data-funs="hole,sinx,sign,sin1x,cosq"></div>
+    </div>
+    <p class="note">Try $|x|/x$ (two different answers), $\sin(1/x)$ (no answer at all), and $(1-\cos x)/x^2$ at $k = 8$: the computer says $0$, but the limit is $\frac12$. Floating-point subtraction of nearly equal numbers loses all the digits (Sheet 2, bonus).</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · From n → ∞ to x → a</div>
+    <h2>The idea, in words</h2>
+    <div class="box def">
+      <div class="tag">Intuitive definition</div>
+      <p>$\displaystyle\lim_{x\to a} f(x) = L$ means: we can make $f(x)$ as close to $L$ as we like by taking $x$ close enough to $a$, <b>but not equal to $a$</b>.</p>
+    </div>
+    <ul>
+      <li>$f$ need not be defined at $a$ ($\frac{x^2-4}{x-2}$ at $2$).</li>
+      <li>If $f(a)$ is defined, its value plays no role (change $f(2)$ to $100$: the limit is still $4$).</li>
+      <li>“As close as we like … close enough” is the same game as $\varepsilon$ and $N$. We make it precise in §05.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ 03 ONE-SIDED -->
+<section class="slide" id="onesided">
+  <div class="col">
+    <div class="eyebrow">03 · One-sided and infinite limits</div>
+    <h2>From the left, from the right</h2>
+    <div class="box def">
+      <div class="tag">Definition</div>
+      <p>$\displaystyle\lim_{x\to a^-} f(x) = L$: $f(x)$ is close to $L$ for $x$ close to $a$ <b>with $x &lt; a$</b>. Similarly $x \to a^+$ uses $x &gt; a$.</p>
+    </div>
+    <div class="box thm">
+      <div class="tag">Theorem</div>
+      <p>$\displaystyle\lim_{x\to a} f(x) = L \iff \lim_{x\to a^-} f(x) = L$ and $\displaystyle\lim_{x\to a^+} f(x) = L$.</p>
+    </div>
+    <div class="box def">
+      <div class="tag">Infinite limits</div>
+      <p>$\displaystyle\lim_{x\to a} f(x) = +\infty$: $f(x)$ becomes larger than any $M$ for $x$ close enough to $a$. Then $x = a$ is a <b>vertical asymptote</b>. “$= +\infty$” is a way to say <em>how</em> the limit fails to exist, not a number.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · One-sided and infinite limits</div>
+    <div class="widget" data-widget="fplot" data-funs="sign,piece,recip,recip2,sin1x" data-title="Read the limits off the graph"></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · One-sided and infinite limits</div>
+    <div class="widget classify" data-widget="classify">
+<script type="application/json">
+{"title": "Peer instruction: classify the behaviour at x = a",
+ "head": "Function, point",
+ "cols": [
+  {"key": "left", "label": "Left limit", "opts": [["", "—"], ["num", "a number"], ["pinf", "+∞"], ["minf", "−∞"], ["none", "none"]]},
+  {"key": "right", "label": "Right limit", "opts": [["", "—"], ["num", "a number"], ["pinf", "+∞"], ["minf", "−∞"], ["none", "none"]]},
+  {"key": "lim", "label": "Two-sided limit", "opts": [["", "—"], ["num", "a number"], ["pinf", "+∞"], ["minf", "−∞"], ["none", "does not exist"]]}
+ ],
+ "rows": [
+  {"tex": "\\frac{x^2-4}{x-2},\\ a=2", "left": "num", "right": "num", "lim": "num"},
+  {"tex": "\\frac{|x|}{x},\\ a=0", "left": "num", "right": "num", "lim": "none"},
+  {"tex": "\\frac{1}{x},\\ a=0", "left": "minf", "right": "pinf", "lim": "none"},
+  {"tex": "\\frac{1}{x^2},\\ a=0", "left": "pinf", "right": "pinf", "lim": "pinf"},
+  {"tex": "\\sin\\frac1x,\\ a=0", "left": "none", "right": "none", "lim": "none"},
+  {"tex": "x\\sin\\frac1x,\\ a=0", "left": "num", "right": "num", "lim": "num"}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 04 AT INFINITY -->
+<section class="slide" id="atinf">
+  <div class="col">
+    <div class="eyebrow">04 · Limits at infinity</div>
+    <h2>When x runs away</h2>
+    <div class="box def">
+      <div class="tag">Definition</div>
+      <p>$\displaystyle\lim_{x\to +\infty} f(x) = L$: $f(x)$ is as close to $L$ as we like for all $x$ large enough. Then $y = L$ is a <b>horizontal asymptote</b>. This is the sequence definition with $n$ replaced by a real $x$.</p>
+    </div>
+    <p>Same trick as for sequences: <b>divide by the dominant power</b>.
+    $$\frac{2x^2+1}{x^2+3} = \frac{2 + 1/x^2}{1 + 3/x^2} \to 2 \quad (x \to \pm\infty).$$</p>
+    <p>Careful with roots: $\sqrt{x^2} = |x|$, which is $-x$ when $x &lt; 0$. So $\dfrac{\sqrt{x^2+1}}{2x+1}$ has <b>different</b> limits at $+\infty$ and $-\infty$ (Sheet 2, Q7).</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Limits at infinity</div>
+    <div class="widget" data-widget="fplot" data-funs="rat,sqrtq,sinx,expo,recip" data-title="Two ends, two questions"></div>
+  </div>
+</section>
+
+<!-- ================================================================ 05 EPS-DELTA -->
+<section class="slide" id="epsdelta">
+  <div class="col">
+    <div class="eyebrow">05 · The ε–δ definition</div>
+    <h2>The same game, new players</h2>
+    <p>For sequences: the opponent names $\varepsilon$, you answer with $N$. For functions: the opponent names $\varepsilon$ (a horizontal band around $L$), you answer with $\delta$ (a vertical window around $a$). You win if every $x$ in the window, except $a$ itself, has $f(x)$ in the band.</p>
+    <div data-widget="predict" data-target="ed1" data-options="δ gets smaller (or stays the same)|δ gets larger|δ does not depend on ε" data-answer="0"
+         data-explain="A thinner band is a harder target, so you need a narrower window. For $f(x) = 3x+1$ exactly $\delta = \varepsilon/3$ works.">
+      For $f(x) = 3x + 1$ near $a = 1$: if the opponent shrinks $\varepsilon$, what must happen to $\delta$?
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The ε–δ definition</div>
+    <div id="ed1">
+      <div class="widget" data-widget="epsdelta" data-funs="lin,sq,sign"></div>
+    </div>
+    <p class="note">For $x^2$ at $3$, “Find a δ” gives a little more than $\varepsilon/7$ once $\varepsilon$ is small: that is Sheet 2, Q13. For $|x|/x$ with $L = 1$, no $\delta$ survives $\varepsilon &lt; 2$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The ε–δ definition</div>
+    <h2>Building the definition</h2>
+    <div class="widget stepper" data-widget="stepper">
+      <div class="w-title">Read it one quantifier at a time</div>
+      <div class="panel">$$\color{#c2372f}{\forall \varepsilon &gt; 0}$$
+        <p><span class="q-forall">For every</span> tolerance $\varepsilon &gt; 0$ (the band around $L$)…</p></div>
+      <div class="panel">$$\color{#c2372f}{\forall \varepsilon &gt; 0}\ \ \color{#1a7f4b}{\exists \delta &gt; 0}$$
+        <p>…<span class="q-exists">there is</span> a window $\delta &gt; 0$ (which may depend on $\varepsilon$)…</p></div>
+      <div class="panel">$$\color{#c2372f}{\forall \varepsilon &gt; 0}\ \ \color{#1a7f4b}{\exists \delta &gt; 0}\ \ \color{#c2372f}{\forall x:\ 0 &lt; |x - a| &lt; \delta}$$
+        <p>…such that <span class="q-forall">for every</span> $x$ in the window, <b>other than $a$</b> (that is the $0 &lt;$)…</p></div>
+      <div class="panel">$$\color{#c2372f}{\forall \varepsilon &gt; 0}\ \ \color{#1a7f4b}{\exists \delta &gt; 0}\ \ \color{#c2372f}{\forall x:\ 0 &lt; |x - a| &lt; \delta}\ \Rightarrow\ \color{#2f5bd3}{|f(x) - L| &lt; \varepsilon}$$
+        <p>…the value $f(x)$ is <span class="q-cond">inside the band</span>.</p></div>
+      <div class="panel"><p><b>Compare:</b> $\forall\varepsilon\ \exists N\ \forall n \ge N: |a_n - L| &lt; \varepsilon$. “$n \ge N$” (far out) became “$0 &lt; |x-a| &lt; \delta$” (close in).</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The ε–δ definition</div>
+    <h2>The definition, and a first proof</h2>
+    <div class="box def">
+      <div class="tag">Definition</div>
+      <p>$\displaystyle\lim_{x\to a} f(x) = L$ if $\ \forall \varepsilon &gt; 0\ \exists \delta &gt; 0\ \forall x:\ 0 &lt; |x-a| &lt; \delta \Rightarrow |f(x) - L| &lt; \varepsilon.$</p>
+    </div>
+    <p><b>Claim.</b> $\lim_{x\to1}(3x+1) = 4$.</p>
+    <p><em>Scratch work (backwards):</em> $|f(x) - 4| = |3x - 3| = 3|x-1|$. We want $3|x-1| &lt; \varepsilon$, i.e. $|x-1| &lt; \varepsilon/3$.</p>
+    <p><em>Proof (forwards):</em> let $\varepsilon &gt; 0$ and put $\delta = \varepsilon/3$. If $0 &lt; |x-1| &lt; \delta$, then $|f(x) - 4| = 3|x-1| &lt; 3\delta = \varepsilon$. $\ \blacksquare$</p>
+    <details><summary>When the factor is not constant: $x^2 \to 9$ at $3$</summary>
+      <p>$|x^2 - 9| = |x-3|\,|x+3|$. First promise $\delta \le 1$: then $2 &lt; x &lt; 4$, so $|x+3| &lt; 7$ and $|x^2 - 9| &lt; 7|x-3|$. Take $\delta = \min(1, \varepsilon/7)$. Full write-up: Sheet 2, Q13.</p>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The ε–δ definition</div>
+    <h2>Bridge to sequences</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · Sequential criterion (Heine)</div>
+      <p>$\displaystyle\lim_{x\to a} f(x) = L$ if and only if, for <b>every</b> sequence $x_n \to a$ with $x_n \ne a$, we have $f(x_n) \to L$.</p>
+    </div>
+    <p>We state it without proof. Two uses:</p>
+    <ul>
+      <li><b>Laws for free.</b> The limit laws and the squeeze for functions follow from the ones for sequences.</li>
+      <li><b>No limit.</b> To show a limit does <em>not</em> exist, find two sequences $x_n \to a$ with different limits of $f(x_n)$. For $\sin\frac1x$: $x_n = \frac{1}{2\pi n}$ gives $0$, $y_n = \frac{1}{2\pi n + \pi/2}$ gives $1$ (Sheet 2, Q14).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ 06 COMPUTING -->
+<section class="slide" id="computing">
+  <div class="col">
+    <div class="eyebrow">06 · Computing limits</div>
+    <h2>Laws, then techniques</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · Limit laws for functions</div>
+      <p>If $f(x) \to A$ and $g(x) \to B$ as $x \to a$, then $f \pm g \to A \pm B$, $\ fg \to AB$, $\ f/g \to A/B$ (if $B \ne 0$). For polynomials and rational functions with nonzero denominator at $a$, the limit is just $f(a)$: <b>direct substitution</b>.</p>
+    </div>
+    <p>When substitution gives $\frac00$, the limit is not decided yet. Rewrite first:</p>
+    <ul>
+      <li><b>factor and cancel:</b> $\dfrac{x^2-4}{x-2} = x + 2 \to 4$;</li>
+      <li><b>conjugate:</b> $\dfrac{\sqrt x - 3}{x - 9} = \dfrac{1}{\sqrt x + 3} \to \dfrac16$;</li>
+      <li><b>common denominator:</b> $\dfrac{1/x - 1/2}{x-2} = -\dfrac{1}{2x} \to -\dfrac14$;</li>
+      <li><b>squeeze</b>, when nothing cancels (next slide).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">06 · Computing limits</div>
+    <h2>Squeezing x·sin(1/x)</h2>
+    <p>$\sin\frac1x$ has no limit at $0$. But $\left|x \sin\frac1x\right| \le |x|$, so $-|x| \le x\sin\frac1x \le |x|$, and both bounds go to $0$. By the squeeze theorem (for functions), $x \sin\frac1x \to 0$.</p>
+    <div class="widget" data-widget="squeeze" data-mode="fun" data-fun="xsin1x"></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">06 · Computing limits</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "True or false? (functions)",
+ "questions": [
+  {"q": "If $f(2)$ is not defined, then $\\lim_{x\\to2} f(x)$ does not exist.", "options": ["True", "False"], "answer": 1, "why": "$\\frac{x^2-4}{x-2}$ is undefined at $2$ and has limit $4$."},
+  {"q": "If $\\lim_{x\\to a} f(x) = L$, then $f(a) = L$.", "options": ["True", "False"], "answer": 1, "why": "The value at $a$ plays no role: Sheet 2, Q5 has $f(1) = 3$ but limit $1$."},
+  {"q": "If substitution gives $\\frac00$, the limit does not exist.", "options": ["True", "False"], "answer": 1, "why": "$\\frac00$ means “not decided yet”: rewrite and try again."},
+  {"q": "If both one-sided limits at $a$ exist, then the limit at $a$ exists.", "options": ["True", "False"], "answer": 1, "why": "They must also be <b>equal</b>: $|x|/x$ has $-1$ and $1$."},
+  {"q": "$\\lim_{x\\to0} x \\sin\\frac1x = 0$, even though $\\lim_{x\\to0}\\sin\\frac1x$ does not exist.", "options": ["True", "False"], "answer": 0, "why": "Squeeze between $-|x|$ and $|x|$. The product law does not apply, but the squeeze does."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 07 SIN X / X -->
+<section class="slide" id="sinx">
+  <div class="col">
+    <div class="eyebrow">07 · The limit of sin x / x</div>
+    <h2>Three areas</h2>
+    <p>For $0 &lt; x &lt; \frac\pi2$, inside the unit circle sit a small triangle, a circular sector and a big triangle, each containing the previous one.</p>
+    <div class="widget" data-widget="unitcircle"></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">07 · The limit of sin x / x</div>
+    <h2>The proof</h2>
+    <div class="widget stepper" data-widget="stepper">
+      <div class="w-title">From areas to the limit</div>
+      <div class="panel"><p><b>Areas.</b> For $0 &lt; x &lt; \frac\pi2$:
+        $$\tfrac12 \sin x \;\le\; \tfrac12 x \;\le\; \tfrac12 \tan x.$$</p></div>
+      <div class="panel"><p><b>Divide</b> by $\tfrac12\sin x &gt; 0$: $\ 1 \le \dfrac{x}{\sin x} \le \dfrac{1}{\cos x}$. Take reciprocals (all positive, so the inequalities flip):
+        $$\cos x \;\le\; \frac{\sin x}{x} \;\le\; 1.$$</p></div>
+      <div class="panel"><p><b>Negative $x$.</b> Both $\cos x$ and $\frac{\sin x}{x}$ are even functions, so the same inequality holds for $-\frac\pi2 &lt; x &lt; 0$.</p></div>
+      <div class="panel"><p><b>Squeeze.</b> $\cos x \to 1$ as $x \to 0$ (we take this from the graph of $\cos$; continuity is Session 3). Hence
+        $$\lim_{x\to0}\frac{\sin x}{x} = 1.$$</p></div>
+      <div class="panel"><p><b>Consequences.</b> $\dfrac{\sin 3x}{x} = 3\cdot\dfrac{\sin 3x}{3x} \to 3$. And $\dfrac{1-\cos x}{x^2} = \dfrac{\sin^2 x}{x^2}\cdot\dfrac{1}{1+\cos x} \to 1\cdot\tfrac12 = \tfrac12$ (Sheet 2, Q6(e)).</p></div>
+    </div>
+    <p class="note">Why it matters: in Session 4 this limit is exactly the derivative of $\sin$ at $0$. And it is why angles in calculus are in <b>radians</b>: in degrees the limit would be $\pi/180$.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 08 GROWTH -->
+<section class="slide" id="growth">
+  <div class="col">
+    <div class="eyebrow">08 · Growth at infinity</div>
+    <h2>Who wins as n → ∞?</h2>
+    <p>Many limits at infinity are races: which part of a fraction grows faster? The standard ranking, for any constants $a, b &gt; 0$ and $c &gt; 1$:
+    $$(\ln n)^a \;\ll\; n^b \;\ll\; c^n \;\ll\; n!$$
+    where $f \ll g$ means $\dfrac{f(n)}{g(n)} \to 0$.</p>
+    <div class="widget" data-widget="growth"></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">08 · Growth at infinity</div>
+    <h2>Why a CS student cares</h2>
+    <div class="split">
+      <div class="stat"><div class="v">n log n</div><div class="l">merge sort, n = 10⁶: about 20 ms at 1 ns/step</div></div>
+      <div class="stat"><div class="v">n²</div><div class="l">bubble sort, n = 10⁶: about 17 minutes</div></div>
+      <div class="stat"><div class="v">2ⁿ</div><div class="l">trying every subset, n = 100: far longer than the age of the universe</div></div>
+    </div>
+    <p>A faster computer multiplies the speed by a constant; a better algorithm changes the growth class. Limits like $\dfrac{n \log n}{n^2} \to 0$ are what make “better” precise. In Session 9 this becomes Big-O notation.</p>
+    <p class="note">We use the ranking today as a fact checked on the graph. The proofs come later with better tools.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 09 WRAP-UP -->
+<section class="slide" id="wrap">
+  <div class="col">
+    <div class="eyebrow">09 · Wrap-up</div>
+    <h2>Back to the opening question</h2>
+    <p>$\dfrac{\sin x}{x}$ is not defined at $0$, but its limit there is $1$. “$\frac00$” was never an answer; it was a signal to look closer.</p>
+    <div data-widget="vote" data-key="sinx" data-revisit="true" data-options="0|1|Nothing: it is 0/0|Not sure">
+      So, what does $\dfrac{\sin x}{x}$ approach as $x \to 0$?
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">09 · Wrap-up</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Exit ticket",
+ "questions": [
+  {"q": "Which statement means $\\lim_{x\\to a} f(x) = L$?", "options": [
+     "$\\forall \\varepsilon &gt; 0\\ \\exists \\delta &gt; 0\\ \\forall x:\\ 0 &lt; |x-a| &lt; \\delta \\Rightarrow |f(x) - L| &lt; \\varepsilon$",
+     "$\\exists \\delta &gt; 0\\ \\forall \\varepsilon &gt; 0\\ \\forall x:\\ 0 &lt; |x-a| &lt; \\delta \\Rightarrow |f(x) - L| &lt; \\varepsilon$",
+     "$\\forall \\delta &gt; 0\\ \\exists \\varepsilon &gt; 0\\ \\forall x:\\ 0 &lt; |x-a| &lt; \\delta \\Rightarrow |f(x) - L| &lt; \\varepsilon$",
+     "$\\forall \\varepsilon &gt; 0\\ \\exists \\delta &gt; 0\\ \\forall x:\\ |f(x) - L| &lt; \\varepsilon \\Rightarrow 0 &lt; |x-a| &lt; \\delta$"], "answer": 0,
+   "why": "Option 2 forces $f(x) = L$ near $a$. Option 3 only says $f$ is bounded near $a$. Option 4 has the implication backwards."},
+  {"q": "$\\displaystyle\\lim_{x\\to 3}\\frac{x^2 - 9}{x - 3} =$", "options": ["$6$", "$0$", "it does not exist", "$3$"], "answer": 0,
+   "why": "Factor: $\\frac{(x-3)(x+3)}{x-3} = x + 3 \\to 6$."},
+  {"q": "$\\displaystyle\\lim_{x\\to 0^-}\\frac{1}{x} =$", "options": ["$-\\infty$", "$+\\infty$", "$0$", "$1$"], "answer": 0,
+   "why": "For small negative $x$, $\\frac1x$ is large and negative."},
+  {"q": "$\\displaystyle\\lim_{x\\to 0}\\frac{\\sin 4x}{x} =$", "options": ["$4$", "$1$", "$\\frac14$", "$0$"], "answer": 0,
+   "why": "$\\frac{\\sin 4x}{x} = 4\\cdot\\frac{\\sin 4x}{4x} \\to 4$."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 10 PRACTICE -->
+<section class="slide" id="practice">
+  <div class="col">
+    <div class="eyebrow">10 · Practice</div>
+    <h2>Extra practice</h2>
+    <p>Graded work is on <b>Exercise Sheets 1 and 2</b>. The problems below are extra practice.</p>
+    <ol class="problems">
+      <li>Use the squeeze theorem to show $\frac{\cos n}{n^2} \to 0$.</li>
+      <li>Let $a_1 = 1$ and $a_{n+1} = \sqrt{2 + a_n}$. Show by induction that $a_n &lt; 2$ and that $(a_n)$ is increasing. Conclude that it converges and find its limit.</li>
+      <li>Compute $\displaystyle\lim_{x\to 4}\frac{x^2 - 16}{\sqrt x - 2}$ and $\displaystyle\lim_{x\to -\infty}\frac{3x^3 - x}{1 - 2x^3}$.</li>
+      <li>Find both one-sided limits of $\dfrac{x-1}{|x-1|}$ at $1$ and of $\dfrac{1}{(x-1)^3}$ at $1$.</li>
+      <li>Prove from the definition that $\lim_{x\to -2}(5 - 2x) = 9$.</li>
+      <li>Compute $\displaystyle\lim_{x\to0}\frac{\tan 2x}{\sin 5x}$.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">10 · Practice</div>
+    <h2>Find the flaw</h2>
+    <div class="box ai">
+      <div class="tag">AI-style proof</div>
+      <p><em>Claim: $\lim_{x\to0}\sin\frac1x = 0$. Proof: take $x_n = \frac{1}{n\pi}$. Then $x_n \to 0$ and $\sin\frac{1}{x_n} = \sin(n\pi) = 0$ for every $n$, so $\sin\frac{1}{x_n} \to 0$. By the sequential criterion, the limit is $0$.</em></p>
+      <p>(a) Show that the claim is false. (b) Which word in the sequential criterion does the argument ignore? (c) What does one sequence <em>can</em> prove about a limit, and what can it not?</p>
+    </div>
+    <footer>
+      <p><b>Further reading.</b> OpenStax, Strang &amp; Herman, <em>Calculus Volume 1</em>, §2.2–2.5 (free). Stewart, <em>Calculus: Early Transcendentals</em>, §2.2–2.6. 3Blue1Brown, <em>Essence of Calculus</em>, ch. 7 (limits and ε–δ).</p>
+      <p>Math105 Calculus 1 · Harbour.Space University · Andrea Serio · 2026</p>
+    </footer>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
