@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Continuity &amp; Asymptotes</title>
+<meta name="description" content="Math105 Calculus 1, Session 3: finishing limits of functions (ε–δ, sin x / x); continuity, types of discontinuity, the Intermediate and Extreme Value Theorems, bisection, and vertical, horizontal and slant asymptotes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/widgets.js"></script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+
+<main>
+
+<!-- ================================================================ TITLE -->
+<section class="slide slide-title" id="top">
+  <div class="col">
+    <div class="eyebrow">Math105 · Calculus 1 · Session 3</div>
+    <h1>No gaps, no jumps</h1>
+    <p class="lede">We finish limits of functions, then ask when a graph can be drawn without lifting the pen. Continuity gives two existence theorems, the IVT and the EVT, and an algorithm: bisection. We end with asymptotes.</p>
+    <div data-widget="vote" data-key="hiker" data-options="Yes, always|Only if they walk at the same speed both days|Not necessarily|Not sure">
+      A hiker walks up a mountain path on Saturday, 8:00 to 16:00. On Sunday she walks down the same path, 8:00 to 16:00, at any speed she likes, with stops. Is there a place on the path where she is at the <b>same time of day</b> on both days?
+    </div>
+    <p class="note">No formula is given. Keep your vote; we come back to it at the end.</p>
+    <nav class="toc" aria-label="Contents">
+      <a href="#closing">00 Closing Session 2</a>
+      <a href="#continuity">01 Continuity</a>
+      <a href="#types">02 Discontinuities</a>
+      <a href="#ivt">03 IVT &amp; bisection</a>
+      <a href="#evt">04 EVT</a>
+      <a href="#asymptotes">05 Asymptotes</a>
+      <a href="#wrap">06 Wrap-up</a>
+      <a href="#practice">07 Practice</a>
+    </nav>
+  </div>
+</section>
+
+<!-- ================================================================ 00 CLOSING S2 -->
+<section class="slide" id="closing">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 2</div>
+    <h2>The ε–δ definition, and a first proof</h2>
+    <div class="box def">
+      <div class="tag">Definition</div>
+      <p>$\displaystyle\lim_{x\to a} f(x) = L$ if $\ \forall \varepsilon &gt; 0\ \exists \delta &gt; 0\ \forall x:\ 0 &lt; |x-a| &lt; \delta \Rightarrow |f(x) - L| &lt; \varepsilon.$</p>
+    </div>
+    <p><b>Claim.</b> $\lim_{x\to1}(3x+1) = 4$.</p>
+    <p><em>Scratch work (backwards):</em> $|f(x) - 4| = |3x - 3| = 3|x-1|$. We want $3|x-1| &lt; \varepsilon$, i.e. $|x-1| &lt; \varepsilon/3$.</p>
+    <p><em>Proof (forwards):</em> let $\varepsilon &gt; 0$ and put $\delta = \varepsilon/3$. If $0 &lt; |x-1| &lt; \delta$, then $|f(x) - 4| = 3|x-1| &lt; 3\delta = \varepsilon$. $\ \blacksquare$</p>
+    <details><summary>When the factor is not constant: $x^2 \to 9$ at $3$</summary>
+      <p>$|x^2 - 9| = |x-3|\,|x+3|$. First promise $\delta \le 1$: then $2 &lt; x &lt; 4$, so $|x+3| &lt; 7$ and $|x^2 - 9| &lt; 7|x-3|$. Take $\delta = \min(1, \varepsilon/7)$. Full write-up: Sheet 2, Q13.</p>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 2</div>
+    <h2>Bridge to sequences, and the toolbox</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · Sequential criterion (Heine)</div>
+      <p>$\displaystyle\lim_{x\to a} f(x) = L$ if and only if, for <b>every</b> sequence $x_n \to a$ with $x_n \ne a$, we have $f(x_n) \to L$.</p>
+    </div>
+    <ul>
+      <li><b>Laws for free.</b> Sum, product, quotient (nonzero limit below) and squeeze for functions follow from the ones for sequences.</li>
+      <li><b>No limit.</b> Two sequences $x_n \to a$ with different limits of $f(x_n)$. For $\sin\frac1x$: $x_n = \frac{1}{2\pi n}$ gives $0$, $y_n = \frac{1}{2\pi n + \pi/2}$ gives $1$.</li>
+    </ul>
+    <p>When substitution gives $\frac00$, the limit is <b>not decided yet</b>. Rewrite first:</p>
+    <ul>
+      <li><b>factor and cancel:</b> $\dfrac{x^2-4}{x-2} = x + 2 \to 4$;</li>
+      <li><b>conjugate:</b> $\dfrac{\sqrt x - 3}{x - 9} = \dfrac{1}{\sqrt x + 3} \to \dfrac16$;</li>
+      <li><b>common denominator:</b> $\dfrac{1/x - 1/2}{x-2} = -\dfrac{1}{2x} \to -\dfrac14$;</li>
+      <li><b>squeeze</b>, when nothing cancels.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 2</div>
+    <h2>Squeezing x·sin(1/x)</h2>
+    <p>$\sin\frac1x$ has no limit at $0$. But $-|x| \le x\sin\frac1x \le |x|$ and both bounds go to $0$, so $x \sin\frac1x \to 0$.</p>
+    <div class="widget" data-widget="squeeze" data-mode="fun" data-fun="xsin1x"></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 2</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "True or false? (functions)",
+ "questions": [
+  {"q": "If $f(2)$ is not defined, then $\\lim_{x\\to2} f(x)$ does not exist.", "options": ["True", "False"], "answer": 1, "why": "$\\frac{x^2-4}{x-2}$ is undefined at $2$ and has limit $4$."},
+  {"q": "If substitution gives $\\frac00$, the limit does not exist.", "options": ["True", "False"], "answer": 1, "why": "$\\frac00$ means “not decided yet”: rewrite and try again."},
+  {"q": "If both one-sided limits at $a$ exist, then the limit at $a$ exists.", "options": ["True", "False"], "answer": 1, "why": "They must also be <b>equal</b>: $|x|/x$ has $-1$ and $1$."},
+  {"q": "$\\lim_{x\\to0} x \\sin\\frac1x = 0$, even though $\\lim_{x\\to0}\\sin\\frac1x$ does not exist.", "options": ["True", "False"], "answer": 0, "why": "Squeeze between $-|x|$ and $|x|$. The product law does not apply, but the squeeze does."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 2</div>
+    <h2>sin x / x: three areas</h2>
+    <p>For $0 &lt; x &lt; \frac\pi2$, inside the unit circle sit a small triangle, a circular sector and a big triangle, each containing the previous one.</p>
+    <div class="widget" data-widget="unitcircle"></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 2</div>
+    <h2>The proof, with no gap</h2>
+    <div class="widget stepper" data-widget="stepper">
+      <div class="w-title">From areas to the limit</div>
+      <div class="panel"><p><b>Areas.</b> For $0 &lt; x &lt; \frac\pi2$:
+        $$\tfrac12 \sin x \;\le\; \tfrac12 x \;\le\; \tfrac12 \tan x.$$
+        In particular $\sin x \le x$, hence $|\sin t| \le |t|$ for <b>every</b> real $t$ (for $|t| \ge \frac\pi2$ it is clear, since $|\sin t| \le 1$).</p></div>
+      <div class="panel"><p><b>Divide</b> by $\tfrac12\sin x &gt; 0$ and take reciprocals:
+        $$\cos x \;\le\; \frac{\sin x}{x} \;\le\; 1.$$
+        Both sides are even, so this also holds for $-\frac\pi2 &lt; x &lt; 0$.</p></div>
+      <div class="panel"><p><b>The missing step: $\cos x \to 1$.</b> Using $1-\cos x = 2\sin^2\frac x2$ and $|\sin t| \le |t|$:
+        $$0 \;\le\; 1-\cos x \;=\; 2\sin^2\tfrac x2 \;\le\; 2\left(\tfrac x2\right)^2 \;=\; \tfrac{x^2}{2} \;\to\; 0.$$
+        Squeeze: $\cos x \to 1$. No picture needed.</p></div>
+      <div class="panel"><p><b>Squeeze again.</b> $\cos x \le \frac{\sin x}{x} \le 1$ and $\cos x \to 1$, so
+        $$\lim_{x\to0}\frac{\sin x}{x} = 1.$$</p></div>
+      <div class="panel"><p><b>Consequences.</b> $\dfrac{\sin 3x}{x} = 3\cdot\dfrac{\sin 3x}{3x} \to 3$. And $\dfrac{1-\cos x}{x^2} = \dfrac{\sin^2 x}{x^2}\cdot\dfrac{1}{1+\cos x} \to \tfrac12$. Angles are in <b>radians</b>: in degrees the limit would be $\pi/180$.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 2</div>
+    <h2>Self-study: growth at infinity</h2>
+    <p>For constants $a, b &gt; 0$ and $c &gt; 1$:
+    $$(\ln n)^a \;\ll\; n^b \;\ll\; c^n \;\ll\; n!\qquad\text{where } f \ll g \text{ means } \frac{f(n)}{g(n)} \to 0.$$</p>
+    <p>Play with the growth widget in the <a href="../session-02/index.html#growth">Session 2 article, §08</a>: push $N$ until $2^n$ overtakes $n^{10}$, then switch on the log scale. This ranking comes back as Big-O in Session 9.</p>
+    <div data-widget="vote" data-key="sinx" data-revisit="true" data-options="0|1|Nothing: it is 0/0|Not sure">
+      Revote from Session 2: what does $\dfrac{\sin x}{x}$ approach as $x \to 0$?
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 01 CONTINUITY -->
+<section class="slide" id="continuity">
+  <div class="col">
+    <div class="eyebrow">01 · Continuity</div>
+    <h2>Now f(a) matters</h2>
+    <p>Yesterday the value at $a$ played no role in the limit. Continuity is exactly the case where it is the value you expect.</p>
+    <div class="box def">
+      <div class="tag">Definition · Continuity at a point</div>
+      <p>$f$ is <b>continuous at $a$</b> if three things hold:</p>
+      <ol>
+        <li>$f(a)$ is defined;</li>
+        <li>$\lim_{x\to a} f(x)$ exists (and is finite);</li>
+        <li>$\lim_{x\to a} f(x) = f(a)$.</li>
+      </ol>
+      <p>In $\varepsilon$–$\delta$ form: $\forall \varepsilon &gt; 0\ \exists \delta &gt; 0\ \forall x:\ |x-a| &lt; \delta \Rightarrow |f(x) - f(a)| &lt; \varepsilon$. (No “$0 &lt;$”: $x = a$ is now allowed.)</p>
+    </div>
+    <ul>
+      <li><b>One-sided:</b> continuous from the right at $a$ if $\lim_{x\to a^+} f(x) = f(a)$; from the left similarly.</li>
+      <li><b>On an interval:</b> continuous at every point of it; at a closed endpoint, one-sided continuity is enough.</li>
+      <li>Rough picture: on an interval, you can draw the graph without lifting the pen.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Continuity</div>
+    <div class="widget" data-widget="contcheck" data-funs="lin,remov,floor,hole,recip2,sin1x,piece"></div>
+    <p class="note">Before each click, say the answer out loud. Which check fails first for each function?</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Continuity</div>
+    <h2>Building continuous functions</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · Laws</div>
+      <p>If $f$ and $g$ are continuous at $a$, so are $f \pm g$, $\ fg$, $\ cf$, and $f/g$ if $g(a) \ne 0$. (From the limit laws.)</p>
+    </div>
+    <div class="box thm">
+      <div class="tag">Theorem · Composition</div>
+      <p>If $g$ is continuous at $a$ and $f$ is continuous at $g(a)$, then $f\circ g$ is continuous at $a$. More generally, if $\lim_{x\to a} g(x) = L$ and $f$ is continuous at $L$, then
+      $$\lim_{x\to a} f\big(g(x)\big) = f\Big(\lim_{x\to a} g(x)\Big).$$</p>
+    </div>
+    <p><b>Continuous on their domains:</b> polynomials, rational functions, $\sqrt[n]{x}$, $\sin$, $\cos$, $\tan$, $e^x$, $\ln x$, $|x|$, and everything built from them with the operations above.</p>
+    <p>Examples: $\sin(x^2+1)$ is continuous everywhere. $\displaystyle\lim_{x\to0} e^{\sin x / x} = e^{1} = e$, because $\exp$ is continuous at $1$.</p>
+    <p class="note">Our proof that $\cos x \to 1$ is continuity of $\cos$ at $0$. With the addition formulas it gives continuity of $\sin$ and $\cos$ everywhere (Strang &amp; Herman §2.4).</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Continuity</div>
+    <h2>Is 1/x continuous?</h2>
+    <div data-widget="predict" data-target="recipans" data-options="Yes|No: it breaks at 0|Both answers can be right" data-answer="2"
+         data-explain="$\frac1x$ is continuous at <b>every point of its domain</b>, so it is a continuous function. But near $0$ the graph breaks, and we say it has an (infinite) discontinuity at $0$, a point outside the domain. Always say <b>where</b>: “continuous on $(0,\infty)$”, “discontinuous at $0$”.">
+      Is $f(x) = \dfrac1x$ a continuous function? Commit first.
+    </div>
+    <div id="recipans">
+      <div class="box def">
+        <div class="tag">Convention (Strang &amp; Herman)</div>
+        <p>If $f$ is defined on both sides of $a$ (near $a$) and is not continuous at $a$, we call $a$ a <b>discontinuity</b>, even when $a$ is not in the domain. A “continuous function” means continuous at every point of its domain.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 02 TYPES -->
+<section class="slide" id="types">
+  <div class="col">
+    <div class="eyebrow">02 · Types of discontinuity</div>
+    <h2>Four ways to fail</h2>
+    <div class="box def">
+      <div class="tag">Classification at a point a</div>
+      <ul>
+        <li><b>Removable:</b> $\lim_{x\to a} f(x)$ exists, but $f(a)$ is undefined or different. Fix it by (re)defining $f(a)$.</li>
+        <li><b>Jump:</b> both one-sided limits exist and are finite, but they differ.</li>
+        <li><b>Infinite:</b> at least one one-sided limit is $\pm\infty$ (a vertical asymptote).</li>
+        <li><b>Essential (oscillating):</b> at least one one-sided limit does not exist, not even as $\pm\infty$; e.g. $\sin\frac1x$ at $0$.</li>
+      </ul>
+    </div>
+    <p class="note">Books differ on names: many call every discontinuity that is neither removable nor a jump “essential” (that includes the infinite ones). In this course, name the type <b>and</b> say what the one-sided limits do.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Types of discontinuity</div>
+    <div class="widget" data-widget="fplot" data-funs="remov,floor,recip2,sin1x,sign" data-title="Name the type, then reveal the limits"></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Types of discontinuity</div>
+    <div class="widget classify" data-widget="classify">
+<script type="application/json">
+{"title": "Peer instruction: what happens at x = a?",
+ "head": "Function, point",
+ "cols": [
+  {"key": "type", "label": "Type", "opts": [["", "—"], ["cont", "continuous"], ["rem", "removable"], ["jump", "jump"], ["inf", "infinite"], ["ess", "essential (oscillating)"]]}
+ ],
+ "rows": [
+  {"tex": "\\frac{x^2-9}{x-3},\\ a=3", "type": "rem"},
+  {"tex": "\\frac{|x-2|}{x-2},\\ a=2", "type": "jump"},
+  {"tex": "\\frac{1}{(x+1)^2},\\ a=-1", "type": "inf"},
+  {"tex": "\\cos\\frac1x,\\ a=0", "type": "ess"},
+  {"tex": "\\lfloor x\\rfloor,\\ a=2", "type": "jump"},
+  {"tex": "\\frac{x-1}{x^2-1},\\ a=1", "type": "rem"},
+  {"tex": "\\frac{x-1}{x^2-1},\\ a=-1", "type": "inf"},
+  {"tex": "\\sqrt{x^2+1},\\ a=0", "type": "cont"}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Types of discontinuity</div>
+    <h2>Gluing pieces together</h2>
+    <p>For which $c$ is
+    $$f(x) = \begin{cases} cx + 1 & x \le 2 \\ cx^2 - 1 & x &gt; 2 \end{cases}$$
+    continuous on $\mathbb R$?</p>
+    <details><summary>Solution</summary>
+      <p>Each piece is a polynomial, so $f$ is continuous at every $x \ne 2$. At $2$: $f(2) = \lim_{x\to2^-} f(x) = 2c+1$ and $\lim_{x\to2^+} f(x) = 4c-1$. Continuity needs $2c+1 = 4c-1$, so $c = 1$. For any other $c$ the discontinuity is a <b>jump</b>.</p>
+    </details>
+    <p class="note">Recipe: continuity inside each piece comes for free; check only the gluing points, with one-sided limits.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 03 IVT -->
+<section class="slide" id="ivt">
+  <div class="col">
+    <div class="eyebrow">03 · Intermediate Value Theorem</div>
+    <h2>A continuous function cannot skip a value</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · Intermediate Value Theorem (IVT)</div>
+      <p>Let $f$ be continuous on the closed interval $[a,b]$, and let $N$ be any number between $f(a)$ and $f(b)$. Then there is $c \in [a,b]$ with $f(c) = N$.</p>
+    </div>
+    <div class="box thm">
+      <div class="tag">Corollary · Bolzano</div>
+      <p>If $f$ is continuous on $[a,b]$ and $f(a)$, $f(b)$ have opposite signs, then $f$ has a root in $(a,b)$.</p>
+    </div>
+    <ul>
+      <li>$x^3 - x - 1$: values $-1$ at $1$ and $5$ at $2$, so there is a root in $(1,2)$.</li>
+      <li>$\cos x = x$: put $g(x) = \cos x - x$; $g(0) = 1 &gt; 0$, $g(1) = \cos 1 - 1 &lt; 0$, so there is a solution in $(0,1)$.</li>
+      <li>Without continuity it fails: $\frac1x$ is $-1$ at $-1$ and $1$ at $1$, but never $0$.</li>
+    </ul>
+    <details><summary>Why it is true (sketch)</summary>
+      <p>Say $f(a) &lt; 0 &lt; f(b)$. Let $c = \sup\{x \in [a,b] : f(x) &lt; 0\}$, which exists by completeness (Session 1). If $f(c) &lt; 0$, continuity keeps $f$ negative a bit to the right of $c$; if $f(c) &gt; 0$, it keeps $f$ positive a bit to the left. Both contradict the choice of $c$, so $f(c) = 0$. Over $\mathbb Q$ this fails: $x^2 - 2$ has no rational root.</p>
+    </details>
+    <p class="note">The IVT says a root <b>exists</b>. It does not say where, or how many.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Intermediate Value Theorem</div>
+    <h2>From theorem to algorithm: bisection</h2>
+    <p>Take the midpoint $m$. Keep the half where the sign still changes. Repeat. This is <b>binary search</b>, with a sign test instead of a comparison.</p>
+    <div class="widget" data-widget="bisect"></div>
+    <p class="note">After $n$ steps the width is $\dfrac{b-a}{2^n}$. To reach a tolerance $\tau$ you need $n \ge \log_2\dfrac{b-a}{\tau}$: about $20$ steps for $10^{-6}$, $40$ for $10^{-12}$. Push $+10$ a few times on $x^2-2$: in floating point the halving stops near step $52$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Intermediate Value Theorem</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "True or false? (IVT)",
+ "questions": [
+  {"q": "$f$ continuous on $[0,1]$, $f(0) = 1$, $f(1) = 3$. Then $f(x) = 2$ for some $x \\in [0,1]$.", "options": ["True", "False"], "answer": 0, "why": "IVT with $N = 2$."},
+  {"q": "$f(0) &lt; 0$ and $f(1) &gt; 0$. Then $f$ has a root in $(0,1)$.", "options": ["True", "False"], "answer": 1, "why": "Continuity is missing: a jump can skip $0$."},
+  {"q": "$f$ continuous on $[0,2]$ with $f(0) = f(2) = 1$. Then $f$ has no root in $[0,2]$.", "options": ["True", "False"], "answer": 1, "why": "No sign change means the IVT says nothing. $f(x) = 2(x-1)^2 - 1$ has $f(0) = f(2) = 1$ but $f(1) = -1$, so it has two roots."},
+  {"q": "Every polynomial of odd degree has at least one real root.", "options": ["True", "False"], "answer": 0, "why": "For large $|x|$ the leading term wins, so the values at $-R$ and $R$ have opposite signs; apply Bolzano on $[-R, R]$."},
+  {"q": "If $f$ is continuous on $[a,b]$ with $f(a) &lt; 0 &lt; f(b)$, then $f$ has exactly one root.", "options": ["True", "False"], "answer": 1, "why": "At least one. $\\sin x$ on $[-\\frac\\pi2, \\frac{9\\pi}{2}]$ has five."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 04 EVT -->
+<section class="slide" id="evt">
+  <div class="col">
+    <div class="eyebrow">04 · Extreme Value Theorem</div>
+    <h2>A highest and a lowest point</h2>
+    <div class="box def">
+      <div class="tag">Definition</div>
+      <p>$f$ has an <b>absolute maximum</b> on $I$ at $c \in I$ if $f(c) \ge f(x)$ for all $x \in I$; an <b>absolute minimum</b> if $f(c) \le f(x)$ for all $x \in I$.</p>
+    </div>
+    <div class="box thm">
+      <div class="tag">Theorem · Extreme Value Theorem (EVT)</div>
+      <p>If $f$ is continuous on a <b>closed, bounded</b> interval $[a,b]$, then $f$ attains an absolute maximum and an absolute minimum on $[a,b]$.</p>
+    </div>
+    <div class="widget" data-widget="evt"></div>
+    <p class="note">Three hypotheses, three ways to break it: open interval, unbounded function near a missing endpoint, a jump. Like the IVT, the EVT only says the extremes <b>exist</b>. Finding them is Session 7.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 05 ASYMPTOTES -->
+<section class="slide" id="asymptotes">
+  <div class="col">
+    <div class="eyebrow">05 · Asymptotes</div>
+    <h2>Lines the graph approaches</h2>
+    <div class="box def">
+      <div class="tag">Definitions</div>
+      <ul>
+        <li><b>Vertical:</b> $x = a$ if $\lim_{x\to a^-} f(x)$ or $\lim_{x\to a^+} f(x)$ is $\pm\infty$.</li>
+        <li><b>Horizontal:</b> $y = L$ if $\lim_{x\to+\infty} f(x) = L$ or $\lim_{x\to-\infty} f(x) = L$.</li>
+        <li><b>Slant (oblique):</b> $y = mx + q$, $m \ne 0$, if $f(x) - (mx+q) \to 0$ as $x \to +\infty$ or as $x\to-\infty$.</li>
+      </ul>
+    </div>
+    <p><b>Rational functions $p/q$, a recipe.</b></p>
+    <ol>
+      <li>Factor and cancel common factors: each cancelled zero is a <b>hole</b> (removable), not an asymptote.</li>
+      <li>Zeros of the denominator that survive: <b>vertical asymptotes</b>.</li>
+      <li>Compare degrees: $\deg p &lt; \deg q$ gives $y = 0$; equal degrees give $y = $ ratio of leading coefficients; $\deg p = \deg q + 1$ gives a <b>slant</b> asymptote by long division; larger: none of these.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · Asymptotes</div>
+    <div class="widget" data-widget="fplot" data-funs="asy2,asy1,rootsl,logist" data-title="Find every asymptote, then reveal"></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · Asymptotes</div>
+    <h2>Slant asymptotes by division</h2>
+    <p>Long division: $x^2 + 1 = (x-1)(x+1) + 2$, so
+    $$\frac{x^2+1}{x-1} = x + 1 + \frac{2}{x-1},\qquad f(x) - (x+1) = \frac{2}{x-1} \to 0 \text{ as } x\to\pm\infty.$$
+    The slant asymptote is $y = x+1$; the vertical one is $x = 1$.</p>
+    <p><b>Without division</b> (works for roots too): $m = \lim \dfrac{f(x)}{x}$, then $q = \lim \big(f(x) - mx\big)$. For $\sqrt{x^2+1}$ as $x\to+\infty$: $m = 1$ and $\sqrt{x^2+1} - x = \dfrac{1}{\sqrt{x^2+1}+x} \to 0$, so $y = x$. As $x\to-\infty$: $y = -x$.</p>
+    <div data-widget="predict" data-target="crossans" data-options="Never: that is what asymptote means|Yes, even infinitely often" data-answer="1"
+         data-explain="$\frac{\sin x}{x} \to 0$ and crosses $y = 0$ at every $x = k\pi$. An asymptote describes the behaviour far out, not a fence.">
+      Can a graph cross its own horizontal asymptote?
+    </div>
+    <p id="crossans" class="note">Look back at $\frac{\sin x}{x}$ from Session 2. A vertical asymptote $x = a$ is different: the graph of a function meets a vertical line at most once, at the point $(a, f(a))$ if $f(a)$ is defined.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 06 WRAP-UP -->
+<section class="slide" id="wrap">
+  <div class="col">
+    <div class="eyebrow">06 · Wrap-up</div>
+    <h2>Back to the hiker</h2>
+    <div data-widget="vote" data-key="hiker" data-revisit="true" data-options="Yes, always|Only if they walk at the same speed both days|Not necessarily|Not sure">
+      Same path up on Saturday, down on Sunday, both 8:00 to 16:00. Is there a place where she is at the same time on both days?
+    </div>
+    <details><summary>Solution</summary>
+      <p>Measure position as distance from the bottom along the path, with total length $D$. Let $u(t)$ be Saturday's position and $d(t)$ Sunday's, both continuous on $[8, 16]$. Put $g(t) = u(t) - d(t)$. Then $g(8) = 0 - D &lt; 0$ and $g(16) = D - 0 &gt; 0$. By the IVT, $g(c) = 0$ for some time $c$: at time $c$ she is at the same place on both days. Picture: two hikers on the same day, one going up and one coming down, must meet.</p>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">06 · Wrap-up</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Exit ticket",
+ "questions": [
+  {"q": "$f(x) = \\frac{x^2-1}{x-1}$ for $x \\ne 1$ and $f(1) = 2$. At $x = 1$, $f$ is…", "options": ["continuous", "removable discontinuity", "jump discontinuity", "infinite discontinuity"], "answer": 0,
+   "why": "$\\frac{x^2-1}{x-1} = x+1 \\to 2 = f(1)$. All three checks pass."},
+  {"q": "At $x = -2$ and $x = 2$, the function $\\frac{x+2}{x^2-4}$ has…", "options": ["removable at $-2$, infinite at $2$", "infinite at both", "removable at both", "a jump at $2$"], "answer": 0,
+   "why": "$\\frac{x+2}{(x-2)(x+2)} = \\frac{1}{x-2}$ for $x \\ne -2$: a hole at $-2$ (limit $-\\frac14$), a vertical asymptote at $2$."},
+  {"q": "Which equation is guaranteed a solution in $[0,1]$ by the IVT?", "options": ["$x^5 + x - 1 = 0$", "$x^2 + 1 = 0$", "$\\frac{1}{2x-1} = 0$", "$x^2 = 2$"], "answer": 0,
+   "why": "$g(x) = x^5 + x - 1$ is continuous, $g(0) = -1 &lt; 0 &lt; 1 = g(1)$."},
+  {"q": "The asymptotes of $\\frac{2x^2+1}{x^2-x}$ are…", "options": ["$x = 0$, $x = 1$, $y = 2$", "$x = 0$ only, and $y = 2$", "$x = 0$, $x = 1$, $y = 2x$", "$x = 0$, $x = 1$, $y = 0$"], "answer": 0,
+   "why": "$x^2 - x = x(x-1)$, no common factor with the numerator; equal degrees, leading coefficients $2$ and $1$."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 07 PRACTICE -->
+<section class="slide" id="practice">
+  <div class="col">
+    <div class="eyebrow">07 · Practice</div>
+    <h2>Extra practice</h2>
+    <p>Graded work is on <b>Exercise Sheet 3</b>. The problems below are extra practice.</p>
+    <ol class="problems">
+      <li>Where is $f(x) = \dfrac{\sqrt{x+3}}{x^2 - 1}$ continuous?</li>
+      <li>Find $a$ and $b$ so that $f(x) = \begin{cases} x + 1 & x &lt; 1 \\ ax + b & 1 \le x \le 3 \\ x^2 - 4 & x &gt; 3 \end{cases}$ is continuous on $\mathbb R$.</li>
+      <li>Classify every discontinuity of $\dfrac{x^2 - 3x + 2}{x^2 - 4}$.</li>
+      <li>Show that $x^4 = x + 1$ has a solution in $(1, 2)$. How many bisection steps give it to $3$ decimals?</li>
+      <li>Give a function on $[0,1]$ that has no maximum and no minimum. Which hypothesis of the EVT does it break?</li>
+      <li>Find all asymptotes of $\dfrac{x^3 + 1}{x^2 - 4}$ and of $\dfrac{|x|}{x+1}$.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">07 · Practice</div>
+    <h2>Find the flaw</h2>
+    <div class="box ai">
+      <div class="tag">AI-style proof</div>
+      <p><em>Claim: every continuous function $f\colon (0,1) \to \mathbb R$ is bounded. Proof: $f$ is continuous, so by the Extreme Value Theorem it attains a maximum $M$ and a minimum $m$. Then $m \le f(x) \le M$ for all $x$, so $f$ is bounded.</em></p>
+      <p>(a) Give a counterexample to the claim. (b) Which hypothesis of the EVT is not checked? (c) Change one symbol in the claim to make it true.</p>
+    </div>
+    <footer>
+      <p><b>Further reading.</b> OpenStax, Strang &amp; Herman, <em>Calculus Volume 1</em>, §2.4 (continuity, IVT) and §4.6 (limits at infinity and asymptotes) (free). Stewart, <em>Calculus: Early Transcendentals</em>, §2.5–2.6. Courant &amp; Robbins, <em>What is Mathematics?</em>, ch. VI (Bolzano's theorem and the hiker).</p>
+      <p>Math105 Calculus 1 · Harbour.Space University · Andrea Serio · 2026</p>
+    </footer>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
