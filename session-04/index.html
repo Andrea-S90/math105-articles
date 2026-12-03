@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>The Derivative &amp; Tangent Lines</title>
+<meta name="description" content="Math105 Calculus 1, Session 4: finishing continuity (EVT, asymptotes); the rate-of-change problem, secant and tangent lines, the derivative as a limit of difference quotients, the derivative function, differentiability versus continuity, rates of change and numerical differentiation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/widgets.js"></script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+
+<main>
+
+<!-- ================================================================ TITLE -->
+<section class="slide slide-title" id="top">
+  <div class="col">
+    <div class="eyebrow">Math105 · Calculus 1 · Session 4</div>
+    <h1>Zoom in until it is straight</h1>
+    <p class="lede">We first close Session 3 (EVT and asymptotes). Then one limit answers two old questions: how fast is something moving at an instant, and what is the slope of a curve at a point? That limit is the derivative.</p>
+    <div data-widget="vote" data-key="tangent" data-options="Yes, that is the definition|True for circles, not in general|No, never|Not sure">
+      A <b>tangent line</b> to a curve is a line that touches the curve at exactly one point. Do you agree?
+    </div>
+    <p class="note">Keep your vote; we come back to it at the end.</p>
+    <nav class="toc" aria-label="Contents">
+      <a href="#closing">00 Closing Session 3</a>
+      <a href="#rate">01 Rate of change</a>
+      <a href="#derivative">02 The derivative at a point</a>
+      <a href="#function">03 The derivative function</a>
+      <a href="#diffcont">04 Differentiable vs continuous</a>
+      <a href="#rates">05 Rates in the world</a>
+      <a href="#wrap">06 Wrap-up</a>
+      <a href="#practice">07 Practice</a>
+    </nav>
+  </div>
+</section>
+
+<!-- ================================================================ 00 CLOSING S3 -->
+<section class="slide" id="closing">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 3</div>
+    <h2>Warm-up: yesterday in three questions</h2>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Hands up, then click",
+ "questions": [
+  {"q": "$f(x) = \\frac{x^2-1}{x-1}$ for $x \\ne 1$ and $f(1) = 2$. At $x = 1$, $f$ is…", "options": ["continuous", "removable discontinuity", "jump discontinuity", "infinite discontinuity"], "answer": 0,
+   "why": "$\\frac{x^2-1}{x-1} = x+1 \\to 2 = f(1)$. All three checks pass."},
+  {"q": "At $x = -2$ and $x = 2$, the function $\\frac{x+2}{x^2-4}$ has…", "options": ["removable at $-2$, infinite at $2$", "infinite at both", "removable at both", "a jump at $2$"], "answer": 0,
+   "why": "$\\frac{x+2}{(x-2)(x+2)} = \\frac{1}{x-2}$ for $x \\ne -2$: a hole at $-2$ (limit $-\\frac14$), a vertical asymptote at $2$."},
+  {"q": "Which equation is guaranteed a solution in $[0,1]$ by the IVT?", "options": ["$x^5 + x - 1 = 0$", "$x^2 + 1 = 0$", "$\\frac{1}{2x-1} = 0$", "$x^2 = 2$"], "answer": 0,
+   "why": "$g(x) = x^5 + x - 1$ is continuous on $[0,1]$ and $g(0) = -1 &lt; 0 &lt; 1 = g(1)$."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="evt">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 3</div>
+    <h2>Extreme Value Theorem: a highest and a lowest point</h2>
+    <div class="box def">
+      <div class="tag">Definition</div>
+      <p>$f$ has an <b>absolute maximum</b> on $I$ at $c \in I$ if $f(c) \ge f(x)$ for all $x \in I$; an <b>absolute minimum</b> if $f(c) \le f(x)$ for all $x \in I$.</p>
+    </div>
+    <div class="box thm">
+      <div class="tag">Theorem · Extreme Value Theorem (EVT)</div>
+      <p>If $f$ is continuous on a <b>closed, bounded</b> interval $[a,b]$, then $f$ attains an absolute maximum and an absolute minimum on $[a,b]$.</p>
+    </div>
+    <div class="widget" data-widget="evt"></div>
+    <p class="note">For each case: which hypothesis fails? Open interval, unbounded near a missing endpoint, a jump. Like the IVT, the EVT only says the extremes <b>exist</b>. Finding them needs derivatives: Session 7.</p>
+  </div>
+</section>
+
+<section class="slide" id="asymptotes">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 3</div>
+    <h2>Asymptotes: lines the graph approaches</h2>
+    <div class="box def">
+      <div class="tag">Definitions</div>
+      <ul>
+        <li><b>Vertical:</b> $x = a$ if $\lim_{x\to a^-} f(x)$ or $\lim_{x\to a^+} f(x)$ is $\pm\infty$.</li>
+        <li><b>Horizontal:</b> $y = L$ if $\lim_{x\to+\infty} f(x) = L$ or $\lim_{x\to-\infty} f(x) = L$.</li>
+        <li><b>Slant (oblique):</b> $y = mx + q$, $m \ne 0$, if $f(x) - (mx+q) \to 0$ as $x \to +\infty$ or as $x\to-\infty$.</li>
+      </ul>
+    </div>
+    <p><b>Rational functions $p/q$, a recipe.</b></p>
+    <ol>
+      <li>Factor and cancel common factors: each cancelled zero is a <b>hole</b> (removable), not an asymptote.</li>
+      <li>Zeros of the denominator that survive: <b>vertical asymptotes</b>.</li>
+      <li>Compare degrees: $\deg p &lt; \deg q$ gives $y = 0$; equal degrees give $y = $ ratio of leading coefficients; $\deg p = \deg q + 1$ gives a <b>slant</b> asymptote by long division; larger: none of these.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 3</div>
+    <div class="widget" data-widget="fplot" data-funs="asy2,asy1,rootsl,logist" data-title="Find every asymptote, then reveal"></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 3</div>
+    <h2>Slant asymptotes by division</h2>
+    <p>Long division: $x^2 + 1 = (x-1)(x+1) + 2$, so
+    $$\frac{x^2+1}{x-1} = x + 1 + \frac{2}{x-1},\qquad f(x) - (x+1) = \frac{2}{x-1} \to 0 \text{ as } x\to\pm\infty.$$
+    The slant asymptote is $y = x+1$; the vertical one is $x = 1$.</p>
+    <p><b>Without division</b> (works for roots too): $m = \lim \dfrac{f(x)}{x}$, then $q = \lim \big(f(x) - mx\big)$. For $\sqrt{x^2+1}$ as $x\to+\infty$: $m = 1$ and $\sqrt{x^2+1} - x = \dfrac{1}{\sqrt{x^2+1}+x} \to 0$, so $y = x$. As $x\to-\infty$: $y = -x$.</p>
+    <div data-widget="predict" data-target="crossans" data-options="Never: that is what asymptote means|Yes, even infinitely often" data-answer="1"
+         data-explain="$\frac{\sin x}{x} \to 0$ and crosses $y = 0$ at every $x = k\pi$. An asymptote describes the behaviour far out, not a fence.">
+      Can a graph cross its own horizontal asymptote?
+    </div>
+    <p id="crossans" class="note">Look back at $\frac{\sin x}{x}$ from Session 2. A vertical asymptote $x = a$ is different: the graph of a function meets a vertical line at most once, at the point $(a, f(a))$ if $f(a)$ is defined.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 3</div>
+    <h2>Activity A: asymptote round</h2>
+    <div class="box act">
+      <div class="tag">Activity A · pairs · 5 min</div>
+      <p>Find every vertical, horizontal and slant asymptote, and every hole. One of you writes, the other checks the recipe step by step.</p>
+      <ol class="problems">
+        <li>$\dfrac{2x^2+3}{x^2-4}$</li>
+        <li>$\dfrac{x^2-4}{x^2-x-2}$</li>
+        <li>$\dfrac{x^3+1}{x^2-4}$</li>
+      </ol>
+      <div data-widget="timer" data-min="5" data-label="Activity A"></div>
+    </div>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>Vertical $x = 2$ and $x = -2$ (the numerator is $11 \ne 0$ there); horizontal $y = 2$ (equal degrees).</li>
+        <li>$\frac{(x-2)(x+2)}{(x-2)(x+1)} = \frac{x+2}{x+1}$: a <b>hole</b> at $x = 2$ (height $\frac43$), vertical $x = -1$, horizontal $y = 1$.</li>
+        <li>Vertical $x = \pm2$ (numerator $9$ and $-7$ there). Division: $x^3 + 1 = x(x^2-4) + 4x + 1$, so $f(x) = x + \frac{4x+1}{x^2-4}$ and the slant asymptote is $y = x$.</li>
+      </ol>
+    </details>
+    <p class="note">More practice: Sheet 3, Part B, Questions 7 (EVT) and 8 (asymptotes).</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Closing Session 3</div>
+    <h2>Back to the hiker</h2>
+    <div data-widget="vote" data-key="hiker" data-revisit="true" data-options="Yes, always|Only if they walk at the same speed both days|Not necessarily|Not sure">
+      Same path up on Saturday, down on Sunday, both 8:00 to 16:00. Is there a place where she is at the same time on both days?
+    </div>
+    <details><summary>Solution</summary>
+      <p>Measure position as distance from the bottom along the path, with total length $D$. Let $u(t)$ be Saturday's position and $d(t)$ Sunday's, both continuous on $[8, 16]$. Put $g(t) = u(t) - d(t)$. Then $g(8) = 0 - D &lt; 0$ and $g(16) = D - 0 &gt; 0$. By the IVT, $g(c) = 0$ for some time $c$: at time $c$ she is at the same place on both days. Picture: two hikers on the same day, one going up and one coming down, must meet.</p>
+    </details>
+    <p class="note">Today we ask a finer question about $u(t)$: not <em>where</em> she is, but <em>how fast</em> she is moving at a given instant.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 01 RATE OF CHANGE -->
+<section class="slide" id="rate">
+  <div class="col">
+    <div class="eyebrow">01 · The rate-of-change problem</div>
+    <h2>Two questions, one quotient</h2>
+    <p><b>Speed.</b> A phone falls from a balcony. After $t$ seconds it has fallen $s(t) = 4.9\,t^2$ metres. How fast is it falling at $t = 1$? A speedometer shows an <em>instantaneous</em> speed, but from positions we can only compute <b>averages</b>:
+    $$\text{average velocity on } [1, 1+h] \;=\; \frac{\text{distance}}{\text{time}} \;=\; \frac{s(1+h) - s(1)}{h}.$$</p>
+    <p><b>Slope.</b> What is the slope of the curve $y = f(x)$ at the point $P = (a, f(a))$? A line needs two points. Through $P$ and a nearby point $Q = (a+h, f(a+h))$ passes the <b>secant line</b>, with slope
+    $$\frac{f(a+h) - f(a)}{h}.$$</p>
+    <div class="box def">
+      <div class="tag">Definition · Difference quotient</div>
+      <p>The <b>average rate of change</b> of $f$ between $a$ and $a+h$ is $\dfrac{f(a+h)-f(a)}{h} = \dfrac{\Delta f}{\Delta x}$, for $h \ne 0$ (positive or negative).</p>
+    </div>
+    <p class="note">Same quotient, two readings. The instantaneous version should be its limit as $h \to 0$, and substituting $h = 0$ gives $\frac00$: we need the Session 2 toolbox.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · The rate-of-change problem</div>
+    <h2>Activity B: the falling phone</h2>
+    <div class="box act">
+      <div class="tag">Activity B · groups of 3 · 7 min · calculators</div>
+      <p>Sheet 4, Question 3. Fill in the average velocity of the phone, $s(t) = 4.9\,t^2$, on the time interval between $1$ and $1+h$.</p>
+      <table class="fill">
+        <tr><th>$h$</th><td>$1$</td><td>$0.1$</td><td>$0.01$</td><td>$0.001$</td><td>$-0.1$</td><td>$-0.01$</td></tr>
+        <tr><th>$\dfrac{s(1+h)-s(1)}{h}$</th><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      </table>
+      <p>(b) Guess the velocity at $t = 1$. (c) Simplify the quotient by hand for $h \ne 0$, then let $h \to 0$.</p>
+      <div data-widget="timer" data-min="7" data-label="Activity B"></div>
+    </div>
+    <details><summary>Answers</summary>
+      <p>$14.7,\ 10.29,\ 9.849,\ 9.8049,\ 9.31,\ 9.751$ m/s. By hand:
+      $$\frac{4.9(1+h)^2 - 4.9}{h} = \frac{4.9\,(2h + h^2)}{h} = 4.9\,(2 + h) \;\xrightarrow[h\to0]{}\; 9.8 \text{ m/s}.$$
+      The table only <em>suggests</em> $9.8$; the algebra proves it. Note $4.9(2+h)$ matches every entry of the table.</p>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · The rate-of-change problem</div>
+    <div class="widget" data-widget="secant" data-funs="phone,sq3,recip2,sqrt4,abs0"></div>
+    <p class="note">Shrink $h$ from both sides (tick “h &lt; 0”). The secant pivots around $P$ and settles on one line. For $|x|$ at $0$, compare $h &gt; 0$ with $h &lt; 0$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · The rate-of-change problem</div>
+    <h2>The tangent line, defined by a limit</h2>
+    <div class="box def">
+      <div class="tag">Definition · Tangent line</div>
+      <p>If the secant slopes $\dfrac{f(a+h)-f(a)}{h}$ have a finite limit $m$ as $h \to 0$, the <b>tangent line</b> to the graph of $f$ at $P = (a, f(a))$ is the line through $P$ with slope $m$:
+      $$y = f(a) + m\,(x - a).$$</p>
+    </div>
+    <div class="box def">
+      <div class="tag">Definition · Instantaneous velocity</div>
+      <p>If $s(t)$ is a position, the velocity at time $a$ is $\displaystyle v(a) = \lim_{h\to0}\frac{s(a+h)-s(a)}{h}$. For the phone, $v(1) = \lim_{h\to0} 4.9(2+h) = 9.8$ m/s.</p>
+    </div>
+    <p>Not “the line that touches once”: the tangent is the <b>limit position of the secants</b>. Zoom in on a smooth graph and it looks more and more like this line.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 02 DERIVATIVE AT A POINT -->
+<section class="slide" id="derivative">
+  <div class="col">
+    <div class="eyebrow">02 · The derivative at a point</div>
+    <h2>One limit, many names</h2>
+    <div class="box def">
+      <div class="tag">Definition · Derivative at a point</div>
+      <p>The <b>derivative of $f$ at $a$</b> is
+      $$f'(a) = \lim_{h\to0}\frac{f(a+h)-f(a)}{h},$$
+      if this limit exists and is finite. Then $f$ is <b>differentiable at $a$</b>. Equivalently, with $x = a + h$:
+      $$f'(a) = \lim_{x\to a}\frac{f(x)-f(a)}{x-a}.$$</p>
+    </div>
+    <ul>
+      <li><b>Geometry:</b> $f'(a)$ is the slope of the tangent line $y = f(a) + f'(a)(x-a)$.</li>
+      <li><b>Physics:</b> $s'(a)$ is the instantaneous velocity at time $a$.</li>
+      <li><b>In general:</b> $f'(a)$ is the instantaneous rate of change of $f$ with respect to $x$ at $a$.</li>
+    </ul>
+    <details><summary>Board example: $f(x) = x^2$ at $a = 3$</summary>
+      <p>$$\frac{(3+h)^2 - 9}{h} = \frac{6h + h^2}{h} = 6 + h \;\xrightarrow[h\to0]{}\; 6.$$
+      So $f'(3) = 6$, and the tangent at $(3, 9)$ is $y = 9 + 6(x-3) = 6x - 9$. Cancel the $h$ <b>before</b> letting $h \to 0$.</p>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · The derivative at a point</div>
+    <h2>Two more, with the Session 2 toolbox</h2>
+    <div class="widget stepper" data-widget="stepper">
+      <div class="w-title">Rewrite until $h$ cancels</div>
+      <div class="panel"><p><b>$f(x) = \frac1x$ at $a = 2$: common denominator.</b>
+        $$\frac{\frac{1}{2+h} - \frac12}{h} = \frac{2 - (2+h)}{2h(2+h)} = \frac{-h}{2h(2+h)} = \frac{-1}{2(2+h)}.$$</p></div>
+      <div class="panel"><p><b>Limit.</b> $f'(2) = -\dfrac14$. Tangent at $(2, \frac12)$: $y = \frac12 - \frac14(x-2) = -\frac x4 + 1$.</p></div>
+      <div class="panel"><p><b>$f(x) = \sqrt x$ at $a = 4$: conjugate.</b>
+        $$\frac{\sqrt{4+h} - 2}{h} = \frac{(4+h) - 4}{h\left(\sqrt{4+h} + 2\right)} = \frac{1}{\sqrt{4+h} + 2}.$$</p></div>
+      <div class="panel"><p><b>Limit.</b> $f'(4) = \dfrac14$, since $\sqrt{4+h} \to 2$ (continuity of $\sqrt{\ }$). Tangent at $(4, 2)$: $y = 2 + \frac14(x-4) = \frac x4 + 1$.</p></div>
+      <div class="panel"><p><b>Method.</b> Expand or rewrite the numerator until a factor $h$ cancels; only then let $h \to 0$. Never write “$= \frac00$” as an answer: it means “not finished”.</p></div>
+    </div>
+    <p class="note">Check on the secant widget (two slides back): choose $1/x$ and $\sqrt x$ and shrink $h$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · The derivative at a point</div>
+    <h2>Activity C: derivative jigsaw</h2>
+    <div class="box act">
+      <div class="tag">Activity C · groups of 3 · 12 min + 4 min gallery</div>
+      <p>Sheet 4, Question 4. Each group gets <b>one</b> function. Compute $f'(a)$ from the definition, write the tangent line, and sketch both. Then one member explains it at the board in 1 minute; another group checks.</p>
+      <table class="fill">
+        <tr><th>group</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+        <tr><th>$f(x)$</th><td>$x^2 + x$</td><td>$x^3$</td><td>$\dfrac{1}{x+1}$</td><td>$\sqrt x$</td><td>$mx + q$</td><td>$3 - 2x^2$</td></tr>
+        <tr><th>$a$</th><td>$1$</td><td>$2$</td><td>$1$</td><td>$9$</td><td>any</td><td>$-1$</td></tr>
+      </table>
+      <p>Fast groups: find the point of $y = x^2$ where the tangent is parallel to $y = 4x - 1$.</p>
+      <div data-widget="timer" data-min="12" data-label="Activity C"></div>
+    </div>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$\frac{(1+h)^2 + (1+h) - 2}{h} = 3 + h$: $f'(1) = 3$, tangent $y = 3x - 1$.</li>
+        <li>$\frac{(2+h)^3 - 8}{h} = 12 + 6h + h^2$: $f'(2) = 12$, tangent $y = 12x - 16$.</li>
+        <li>$\frac{\frac{1}{2+h} - \frac12}{h} = \frac{-1}{2(2+h)}$: $f'(1) = -\frac14$, tangent $y = -\frac x4 + \frac34$.</li>
+        <li>$\frac{\sqrt{9+h} - 3}{h} = \frac{1}{\sqrt{9+h}+3}$: $f'(9) = \frac16$, tangent $y = \frac x6 + \frac32$.</li>
+        <li>$\frac{m(a+h) + q - ma - q}{h} = m$: $f'(a) = m$; a line is its own tangent.</li>
+        <li>$\frac{3 - 2(-1+h)^2 - 1}{h} = 4 - 2h$: $f'(-1) = 4$, tangent $y = 4x + 5$.</li>
+      </ol>
+      <p>Fast groups: $(x^2)'$ at $a$ is $2a = 4$, so $a = 2$: the point $(2, 4)$.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 03 DERIVATIVE FUNCTION -->
+<section class="slide" id="function">
+  <div class="col">
+    <div class="eyebrow">03 · The derivative function</div>
+    <h2>From a number to a function</h2>
+    <p>Let the point vary. The <b>derivative function</b> is
+    $$f'(x) = \lim_{h\to0}\frac{f(x+h)-f(x)}{h},$$
+    defined at every $x$ where this limit exists. $f$ is <b>differentiable on an open interval</b> if it is differentiable at every point of it.</p>
+    <p>Example: $\dfrac{(x+h)^2 - x^2}{h} = 2x + h \to 2x$, so $(x^2)' = 2x$. Check: $f'(3) = 6$, as before.</p>
+    <div data-widget="predict" data-target="cubeans" data-options="$3x^2$|$x^2$|$3x$|$x^3$" data-answer="0"
+         data-explain="Expand $(x+h)^3$ and let the $h$ cancel.">
+      Predict the derivative of $x^3$.
+    </div>
+    <div id="cubeans">
+      <p>$\dfrac{(x+h)^3 - x^3}{h} = \dfrac{3x^2h + 3xh^2 + h^3}{h} = 3x^2 + 3xh + h^2 \to 3x^2$. <b>Conjecture:</b> $(x^n)' = n\,x^{n-1}$. Proof in Session 5.</p>
+      <div class="box def">
+        <div class="tag">Notation</div>
+        <p>$f'(x) = \dfrac{dy}{dx} = \dfrac{df}{dx} = \dfrac{d}{dx}f(x) = Df(x)$, and at a point $f'(a) = \dfrac{dy}{dx}\Big|_{x=a}$. Leibniz's $\frac{dy}{dx}$ recalls $\frac{\Delta y}{\Delta x}$, but it is one symbol (a limit), not a fraction.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · The derivative function</div>
+    <div class="widget" data-widget="slopetrace" data-funs="cubic,parab,bump,absx,sine"></div>
+    <p class="note">Before you move $x$: where will $f'$ be zero? Positive? Negative? Then drag and compare.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · The derivative function</div>
+    <h2>Activity D: read f′ from the graph of f</h2>
+    <div class="box">
+      <div class="tag">Reading rules</div>
+      <ul>
+        <li>horizontal tangent: $f' = 0$;</li>
+        <li>graph rising: $f' &gt; 0$; falling: $f' &lt; 0$;</li>
+        <li>steeper: larger $|f'|$; straight piece: $f'$ constant;</li>
+        <li>corner, jump or vertical tangent: no $f'$ there.</li>
+      </ul>
+    </div>
+    <div class="box act">
+      <div class="tag">Activity D · pairs · 6 min</div>
+      <ol>
+        <li>Sheet 4, Question 5(b): sketch $f'$ for the broken-line graph. Where is $f$ not differentiable?</li>
+        <li>On the previous slide, choose $\frac{1}{1+x^2}$, then $\sin x$. Sketch $f'$ on paper <b>before</b> pressing “Show f′”. Which familiar function is the derivative of $\sin x$?</li>
+      </ol>
+      <div data-widget="timer" data-min="6" data-label="Activity D"></div>
+    </div>
+    <p class="note">These rules are read off pictures today. Session 7 (Mean Value Theorem) proves them.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 04 DIFFERENTIABLE VS CONTINUOUS -->
+<section class="slide" id="diffcont">
+  <div class="col">
+    <div class="eyebrow">04 · Differentiable vs continuous</div>
+    <h2>Differentiable implies continuous</h2>
+    <div class="box thm">
+      <div class="tag">Theorem</div>
+      <p>If $f$ is differentiable at $a$, then $f$ is continuous at $a$.</p>
+    </div>
+    <p><b>Proof.</b> For $x \ne a$,
+    $$f(x) - f(a) = \frac{f(x)-f(a)}{x-a}\cdot(x-a).$$
+    As $x \to a$, the first factor tends to $f'(a)$ and the second to $0$. By the product law, $f(x) - f(a) \to f'(a)\cdot 0 = 0$, that is, $\lim_{x\to a} f(x) = f(a)$. $\ \blacksquare$</p>
+    <ul>
+      <li><b>Contrapositive:</b> not continuous at $a$ $\Rightarrow$ not differentiable at $a$. Example: $\lfloor x\rfloor$ at every integer.</li>
+      <li><b>The converse is false.</b> Continuous does not imply differentiable: next slide.</li>
+    </ul>
+    <p class="note">Where did we use that the limit $f'(a)$ is <b>finite</b>? In “$f'(a)\cdot0 = 0$”. With an infinite limit the argument breaks.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Differentiable vs continuous</div>
+    <h2>Three ways a continuous function fails</h2>
+    <div class="box def">
+      <div class="tag">Definition · One-sided derivatives</div>
+      <p>$f'_+(a) = \displaystyle\lim_{h\to0^+}\frac{f(a+h)-f(a)}{h}$ and $f'_-(a) = \displaystyle\lim_{h\to0^-}\frac{f(a+h)-f(a)}{h}$. Then $f'(a)$ exists if and only if both exist, are finite and are equal.</p>
+    </div>
+    <ul>
+      <li><b>Corner.</b> $|x|$ at $0$: $\dfrac{|h|}{h} = \pm1$, so $f'_-(0) = -1 \ne 1 = f'_+(0)$.</li>
+      <li><b>Vertical tangent.</b> $\sqrt[3]{x}$ at $0$: $\dfrac{\sqrt[3]{h}}{h} = h^{-2/3} \to +\infty$. Not a finite limit.</li>
+      <li><b>Oscillation.</b> $x\sin\frac1x$ with $f(0) = 0$: $\dfrac{h\sin(1/h)}{h} = \sin\dfrac1h$, which has no limit (Session 2).</li>
+    </ul>
+    <p>All three are continuous at $0$. Differentiability is a stronger condition than continuity.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Differentiable vs continuous</div>
+    <div class="widget" data-widget="zoomlin" data-funs="sq1,sin0,abs0,cbrt0,xsin,x2sin"></div>
+    <p class="note">Differentiable at $a$ means: zoom in on $(a, f(a))$ and the graph becomes a non-vertical straight line. Predict each case before you zoom.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Differentiable vs continuous</div>
+    <div class="widget classify" data-widget="classify">
+<script type="application/json">
+{"title": "Peer instruction: continuous at a? differentiable at a?",
+ "head": "Function, point",
+ "cols": [
+  {"key": "cont", "label": "Continuous?", "opts": [["", "—"], ["yes", "yes"], ["no", "no"]]},
+  {"key": "diff", "label": "Differentiable?", "opts": [["", "—"], ["yes", "yes"], ["no", "no"]]}
+ ],
+ "rows": [
+  {"tex": "|x-2|,\\ a=2", "cont": "yes", "diff": "no"},
+  {"tex": "x\\,|x|,\\ a=0", "cont": "yes", "diff": "yes"},
+  {"tex": "\\sqrt[3]{x},\\ a=0", "cont": "yes", "diff": "no"},
+  {"tex": "\\lfloor x\\rfloor,\\ a=1", "cont": "no", "diff": "no"},
+  {"tex": "x+|x|,\\ a=0", "cont": "yes", "diff": "no"},
+  {"tex": "x^2\\sin\\tfrac1x,\\ f(0)=0,\\ a=0", "cont": "yes", "diff": "yes"},
+  {"tex": "\\frac{x^2-1}{x-1},\\ a=1", "cont": "no", "diff": "no"}
+ ]}
+</script>
+    </div>
+    <p class="note">Vote, discuss 30 seconds with a neighbour, revote, then Check. For each “no”, name the reason: corner, vertical tangent, oscillation, or not continuous.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Differentiable vs continuous</div>
+    <h2>Gluing pieces smoothly</h2>
+    <p>For which $a, b$ is
+    $$f(x) = \begin{cases} x^2 & x \le 1 \\ ax + b & x &gt; 1 \end{cases}$$
+    differentiable at $1$?</p>
+    <details><summary>Solution</summary>
+      <p><b>Step 1, continuity</b> (necessary, by the theorem): $f(1) = 1$ and $\lim_{x\to1^+}(ax+b) = a + b$, so $a + b = 1$.</p>
+      <p><b>Step 2, equal one-sided derivatives.</b> For $h &lt; 0$: $\dfrac{(1+h)^2 - 1}{h} = 2 + h \to 2$. For $h &gt; 0$, using $a + b = 1$: $\dfrac{a(1+h) + b - 1}{h} = \dfrac{ah}{h} = a$. So $a = 2$, $b = -1$.</p>
+      <p>The line $y = 2x - 1$ is exactly the tangent to $y = x^2$ at $(1, 1)$.</p>
+    </details>
+    <p class="note">Recipe: continuity first, then equal one-sided derivatives. Matching the slopes alone is not enough (homework, Sheet 4, Question 10).</p>
+  </div>
+</section>
+
+<!-- ================================================================ 05 RATES -->
+<section class="slide" id="rates">
+  <div class="col">
+    <div class="eyebrow">05 · Rates in the world</div>
+    <h2>Meaning and units</h2>
+    <div class="box def">
+      <div class="tag">Units rule</div>
+      <p>The units of $f'(a)$ are (units of $f$) per (unit of $x$).</p>
+    </div>
+    <ul>
+      <li><b>Position</b> $s(t)$ in m, $t$ in s: $s'(t)$ is the <b>velocity</b> in m/s. Its sign gives the direction, $|s'(t)|$ is the speed. The rate of change of velocity is acceleration (Session 6).</li>
+      <li><b>Cost</b> $C(q)$ in € for $q$ items: $C'(q)$ is the <b>marginal cost</b> in €/item, about the cost of one more item.</li>
+      <li><b>Data</b> $D(t)$ downloaded, in MB, after $t$ seconds: $D'(t)$ is the download speed in MB/s.</li>
+    </ul>
+    <details><summary>A ball thrown upwards: $s(t) = 20t - 5t^2$ metres</summary>
+      <p>$$\frac{s(t+k) - s(t)}{k} = \frac{20k - 10tk - 5k^2}{k} = 20 - 10t - 5k \;\xrightarrow[k\to0]{}\; 20 - 10t.$$
+      So $v(t) = 20 - 10t$: at $t = 1$, $10$ m/s upwards; at $t = 3$, $-10$ m/s (falling, speed $10$). At the top $v = 0$: $t = 2$, height $s(2) = 20$ m.</p>
+    </details>
+    <p><b>From data</b> (a table, a sensor), estimate with the <b>central difference</b> $f'(a) \approx \dfrac{f(a+h) - f(a-h)}{2h}$: Sheet 4, Question 7.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · Rates in the world</div>
+    <h2>Derivatives on a computer</h2>
+    <p>A program cannot take a limit, so it picks a small $h$. How small? Smaller is not always better.</p>
+    <div class="widget" data-widget="numdiff" data-funs="cube,root"></div>
+    <p class="note">Two errors compete: the <b>truncation</b> error (about $h$ for the forward difference, about $h^2$ for the central one) and <b>rounding</b>, about $10^{-16}/h$, because $f(a+h) - f(a)$ subtracts two almost equal floating-point numbers. Rule of thumb in double precision: $h \approx 10^{-8}$ (forward), $h \approx 10^{-5}$ (central).</p>
+  </div>
+</section>
+
+<!-- ================================================================ 06 WRAP-UP -->
+<section class="slide" id="wrap">
+  <div class="col">
+    <div class="eyebrow">06 · Wrap-up</div>
+    <h2>Back to the tangent line</h2>
+    <div data-widget="vote" data-key="tangent" data-revisit="true" data-options="Yes, that is the definition|True for circles, not in general|No, never|Not sure">
+      A tangent line to a curve is a line that touches the curve at exactly one point. Do you agree?
+    </div>
+    <details><summary>Solution</summary>
+      <p><b>True for circles, false in general.</b> It fails in both directions:</p>
+      <ul>
+        <li>A tangent can meet the curve again. The tangent to $y = x^3$ at $(1,1)$ is $y = 3x - 2$, and $x^3 - 3x + 2 = (x-1)^2(x+2)$: it meets the curve again at $(-2,-8)$. The tangent $y = 1$ to $\sin x$ at $\frac\pi2$ touches it infinitely often.</li>
+        <li>A line can meet the curve once without being tangent: the vertical line $x = 0$ meets $y = x^2$ only at the origin.</li>
+      </ul>
+      <p>Our definition: the tangent is the limit of the secant lines, with slope $f'(a)$.</p>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">06 · Wrap-up</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Exit ticket",
+ "questions": [
+  {"q": "$\\displaystyle\\lim_{h\\to0}\\frac{\\sqrt{9+h}-3}{h}$ equals…", "options": ["$\\frac16$", "$0$", "$\\frac13$", "it does not exist: it is $\\frac00$"], "answer": 0,
+   "why": "It is $f'(9)$ for $f(x)=\\sqrt x$. Conjugate: $\\frac{1}{\\sqrt{9+h}+3} \\to \\frac16$."},
+  {"q": "The tangent line to $y = \\frac1x$ at $x = 1$ is…", "options": ["$y = -x + 2$", "$y = x$", "$y = -\\frac{1}{x^2}$", "$y = -x + 1$"], "answer": 0,
+   "why": "$f(1) = 1$ and $\\frac{\\frac{1}{1+h} - 1}{h} = \\frac{-1}{1+h} \\to -1$, so $y = 1 - (x - 1) = -x + 2$."},
+  {"q": "Which statement is true?", "options": ["If $f$ is differentiable at $a$, then $f$ is continuous at $a$.", "If $f$ is continuous at $a$, then $f$ is differentiable at $a$.", "$|x|$ is differentiable at $0$, with derivative $0$.", "If $f(a)$ is defined and $\\lim_{x\\to a} f(x) = f(a)$, then $f'(a)$ exists."], "answer": 0,
+   "why": "Differentiable implies continuous, not conversely: $|x|$ is continuous at $0$, with one-sided derivatives $-1$ and $1$."},
+  {"q": "$V(t)$ is the volume of water in a tank (litres) after $t$ minutes, and $V'(5) = -2$. This means…", "options": ["at $t = 5$ the water is draining at about $2$ litres per minute", "after $5$ minutes the tank holds $2$ litres", "in the first $5$ minutes, $2$ litres drained", "the volume drops by exactly $2$ litres every minute"], "answer": 0,
+   "why": "$V'(5)$ is an instantaneous rate, in litres per minute, at the time $t = 5$; the minus sign means the volume is decreasing."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 07 PRACTICE -->
+<section class="slide" id="practice">
+  <div class="col">
+    <div class="eyebrow">07 · Practice</div>
+    <h2>Extra practice</h2>
+    <p>Graded work is on <b>Exercise Sheet 4</b>, Part C. The problems below are extra practice.</p>
+    <ol class="problems">
+      <li>From the definition, find $f'(1)$ for $f(x) = 2x^2 - 3x$, and the tangent line at $x = 1$.</li>
+      <li>From the definition, find $f'(x)$ for $f(x) = \dfrac{1}{x^2}$.</li>
+      <li>The tangent to $y = x^2$ at $(a, a^2)$, with $a \ne 0$, meets the $x$-axis where? (A one-line rule for drawing tangents to parabolas.)</li>
+      <li>Is $f(x) = \sqrt{|x|}$ differentiable at $0$? Compute both one-sided difference quotients.</li>
+      <li>$P(t)$ is the population of a city in thousands, $t$ years after 2020. Interpret $P'(3) = 12$ with units, and estimate $P(4) - P(3)$.</li>
+      <li>Find $a$ and $b$ so that $f(x) = ax^2 + b$ for $x \le 2$ and $f(x) = 4x$ for $x &gt; 2$ is differentiable at $2$.</li>
+    </ol>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$\frac{2(1+h)^2 - 3(1+h) + 1}{h} = 1 + 2h \to 1$; $f(1) = -1$, tangent $y = x - 2$.</li>
+        <li>$\frac{\frac{1}{(x+h)^2} - \frac1{x^2}}{h} = \frac{-(2x + h)}{x^2(x+h)^2} \to -\frac{2}{x^3}$ for $x \ne 0$.</li>
+        <li>$y = a^2 + 2a(x - a)$ is $0$ at $x = \frac a2$: halfway to the origin.</li>
+        <li>No: $\frac{\sqrt{|h|}}{h} \to +\infty$ as $h \to 0^+$ and $\to -\infty$ as $h \to 0^-$ (a cusp).</li>
+        <li>In 2023 the population grows at about 12 thousand people per year; $P(4) - P(3) \approx 12$ thousand.</li>
+        <li>Slopes: $4a = 4$, so $a = 1$; continuity: $4a + b = 8$, so $b = 4$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">07 · Practice</div>
+    <h2>Find the flaw</h2>
+    <div class="box ai">
+      <div class="tag">AI-style proof</div>
+      <p><em>Claim: $f(x) = x\sin\frac1x$, with $f(0) = 0$, is differentiable at $0$. Proof: in Session 3 we showed with the squeeze theorem that $f$ is continuous at $0$. A continuous function has a tangent line at each point, and since $f(0) = 0$ the tangent at $0$ is $y = 0$. So $f'(0) = 0$.</em></p>
+      <p>(a) Write the difference quotient of $f$ at $0$ and show that it has no limit. (b) Which theorem has been used backwards? (c) Replace $x\sin\frac1x$ by $x^2\sin\frac1x$: now the conclusion is true. Prove it.</p>
+    </div>
+    <footer>
+      <p><b>Further reading.</b> OpenStax, Strang &amp; Herman, <em>Calculus Volume 1</em>, §3.1 (defining the derivative), §3.2 (the derivative as a function; differentiability and continuity) and §3.4 (derivatives as rates of change) (free). Stewart, <em>Calculus: Early Transcendentals</em>, §2.7–2.8. 3Blue1Brown, <em>Essence of Calculus</em>, chapter 2 (“The paradox of the derivative”).</p>
+      <p>Math105 Calculus 1 · Harbour.Space University · Andrea Serio · 2026</p>
+    </footer>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

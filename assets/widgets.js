@@ -6,7 +6,8 @@
  * Reusable across sessions: explorer, epsgame, squeeze, quiz, classify,
  * stepper, predict, vote, newton, zeno (scrollytelling); for functions:
  * fplot, approach, epsdelta, unitcircle, growth, squeeze (data-mode="fun"),
- * contcheck, bisect, evt (continuity, IVT and EVT).
+ * contcheck, bisect, evt (continuity, IVT and EVT); for derivatives:
+ * secant, slopetrace, zoomlin, numdiff; timer (countdown for activities).
  */
 (() => {
   'use strict';
@@ -1423,6 +1424,353 @@
     update();
   }
 
+  // ============================================================ Session 4
+  // Derivatives. DER: f, fp (exact f′; null where it does not exist), a,
+  // view, hMax (largest |h| on the slider), breaks, rate (name of the quotient).
+  const DER = {
+    phone:  { label: 's(t) = 4.9t² at t = 1', tex: 's(t)=4.9\\,t^2,\\qquad a=1', f: (t) => 4.9 * t * t, fp: (t) => 9.8 * t,
+      a: 1, view: [-0.3, 2.4, -3, 24], rate: 'average velocity (m/s)' },
+    sq3:    { label: 'x² at a = 3', tex: 'f(x)=x^2,\\qquad a=3', f: (x) => x * x, fp: (x) => 2 * x, a: 3, view: [-0.5, 5, -3, 26] },
+    recip2: { label: '1/x at a = 2', tex: 'f(x)=\\dfrac1x,\\qquad a=2', f: (x) => 1 / x, fp: (x) => -1 / (x * x), a: 2,
+      view: [0, 4.5, -0.4, 2], breaks: [0] },
+    sqrt4:  { label: '√x at a = 4', tex: 'f(x)=\\sqrt x,\\qquad a=4', f: (x) => Math.sqrt(x), fp: (x) => 0.5 / Math.sqrt(x), a: 4,
+      view: [-0.5, 9, -0.5, 3.6], hMax: 4 },
+    abs0:   { label: '|x| at a = 0', tex: 'f(x)=|x|,\\qquad a=0', f: Math.abs, fp: null, a: 0, view: [-2, 2, -0.6, 2.2] },
+  };
+
+  // y-range of f on [x0, x1], padded (for zoomed views)
+  function yRange(f, x0, x1, n = 200) {
+    const ys = [];
+    for (let i = 0; i <= n; i++) { const y = f(x0 + ((x1 - x0) * i) / n); if (isFinite(y)) ys.push(y); }
+    return ys.length ? range(ys) : [-1, 1];
+  }
+
+  // ------------------------------------------------------------ secant
+  // Secant through P = (a, f(a)) and Q = (a + h, f(a + h)); shrink h.
+  function secant(root) {
+    const keys = (root.dataset.funs || 'phone,sq3,recip2,sqrt4,abs0').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: DER[k].label })));
+    const kS = slider('shrink h', { min: 0, max: 100, value: 0 }, update);
+    const left = h('input', { type: 'checkbox' });
+    const zoom = h('input', { type: 'checkbox' });
+    const tanB = h('button', { type: 'button', text: 'Show tangent' });
+    const tabB = h('button', { type: 'button', text: 'Show table' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const tableBox = h('div', { class: 'tablewrap' });
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'From secant to tangent' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, kS.wrap,
+        h('label', null, left, 'h < 0'), h('label', null, zoom, 'zoom on P'), tanB, tabB),
+      formula, plotBox, tableBox, readout);
+    const plot = makeFPlot(plotBox);
+    let showTan = false;
+    let showTab = false;
+    sel.addEventListener('change', () => { showTan = false; showTab = false; kS.input.value = 0; update(); });
+    left.addEventListener('change', update);
+    zoom.addEventListener('change', update);
+    tanB.addEventListener('click', () => { showTan = true; update(); });
+    tabB.addEventListener('click', () => { showTab = !showTab; update(); });
+
+    function update() {
+      const D = DER[sel.value];
+      const a = D.a;
+      const fa = D.f(a);
+      const mag = (D.hMax || 1) * Math.pow(10, -(+kS.input.value) / 25);
+      const hh = left.checked ? -mag : mag;
+      const fq = D.f(a + hh);
+      const q = (fq - fa) / hh;
+      kS.out.textContent = 'h = ' + fmt(hh);
+      tex(formula, D.tex, true);
+      let view = D.view;
+      if (zoom.checked) {
+        const w = 2.5 * mag;
+        const [lo, hi] = yRange(D.f, a - w, a + w);
+        view = [a - w, a + w, lo, hi];
+      }
+      const curves = [{ f: D.f, breaks: D.breaks }, { f: (x) => fa + q * (x - a), cls: 'secant' }];
+      const fpa = D.fp ? D.fp(a) : null;
+      if (showTan && fpa != null) curves.push({ f: (x) => fa + fpa * (x - a), cls: 'tangent' });
+      plot.draw({ view, curves, marks: [{ x: a, y: fa }, { x: a + hh, y: fq }] });
+
+      // run and rise of the secant
+      const X = plot.X;
+      const Y = plot.Y;
+      const g = s('g', null, plot.svg);
+      s('path', { d: `M${X(a).toFixed(1)} ${Y(fa).toFixed(1)} H${X(a + hh).toFixed(1)} V${Y(fq).toFixed(1)}`, class: 'rise' }, g);
+      if (Math.abs(X(a + hh) - X(a)) > 26) {
+        s('text', { x: (X(a) + X(a + hh)) / 2, y: Y(fa) + (fq >= fa ? 18 : -8), 'text-anchor': 'middle', class: 'rlabel' }, g).textContent = 'h';
+      }
+      if (Math.abs(Y(fq) - Y(fa)) > 26) {
+        s('text', { x: X(a + hh) + (hh > 0 ? 6 : -6), y: (Y(fa) + Y(fq)) / 2 + 4, 'text-anchor': hh > 0 ? 'start' : 'end', class: 'rlabel' }, g)
+          .textContent = 'f(a+h) − f(a)';
+      }
+      s('text', { x: X(a) + (hh > 0 ? -8 : 8), y: Y(fa) - 8, 'text-anchor': hh > 0 ? 'end' : 'start', class: 'rlabel p' }, g).textContent = 'P';
+      s('text', { x: X(a + hh) + (hh > 0 ? 8 : -8), y: Y(fq) - 8, 'text-anchor': hh > 0 ? 'start' : 'end', class: 'rlabel p' }, g).textContent = 'Q';
+
+      tableBox.replaceChildren();
+      if (showTab) {
+        const hs = [1, 0.1, 0.01, 0.001, -0.001, -0.01, -0.1, -1];
+        tableBox.append(h('table', { class: 'vals' },
+          h('thead', null, h('tr', null, h('th', { text: 'h' }), h('th', { text: 'f(a + h)' }),
+            h('th', { text: D.rate || 'secant slope (f(a+h) − f(a))/h' }))),
+          h('tbody', null, ...hs.map((t) => h('tr', null, h('td', { text: fmt(t) }), h('td', { text: fmt(D.f(a + t)) }),
+            h('td', { text: fmt((D.f(a + t) - fa) / t) }))))));
+      }
+      let msg = `${D.rate ? 'Average velocity on the interval' : 'Slope of the secant PQ'}: (f(a+h) − f(a)) / h = ${fmt(q)}.`;
+      if (showTan) {
+        msg += fpa != null
+          ? ` Tangent slope f′(${a}) = ${fmt(fpa)}; the secant is off by ${fmt(q - fpa)}.`
+          : ' There is no tangent line: for every h > 0 the secant slope is 1, for every h < 0 it is −1. The one-sided limits differ.';
+      } else {
+        msg += ' Shrink h, from both sides. Which number do the slopes approach?';
+      }
+      readout.className = 'readout';
+      readout.textContent = msg;
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ slopetrace
+  // Move x along f; the slope of the tangent is plotted below as f′(x).
+  const TRACE = {
+    cubic: { label: 'x³ − 3x', tex: 'f(x)=x^3-3x', f: (x) => x * x * x - 3 * x, fp: (x) => 3 * x * x - 3,
+      view: [-2.3, 2.3, -6, 6], fview: [-2.3, 2.3, -4.5, 13] },
+    parab: { label: 'x²', tex: 'f(x)=x^2', f: (x) => x * x, fp: (x) => 2 * x, view: [-3, 3, -1, 9], fview: [-3, 3, -7, 7] },
+    bump:  { label: '1/(1 + x²)', tex: 'f(x)=\\dfrac{1}{1+x^2}', f: (x) => 1 / (1 + x * x), fp: (x) => (-2 * x) / ((1 + x * x) ** 2),
+      view: [-4, 4, -0.2, 1.2], fview: [-4, 4, -0.8, 0.8] },
+    absx:  { label: '|x|', tex: 'f(x)=|x|', f: Math.abs, fp: (x) => (x > 0 ? 1 : x < 0 ? -1 : NaN),
+      view: [-3, 3, -0.8, 3.2], fview: [-3, 3, -1.6, 1.6], fbreaks: [0], fholes: [[0, -1], [0, 1]] },
+    sine:  { label: 'sin x (which function is f′?)', tex: 'f(x)=\\sin x', f: Math.sin, fp: Math.cos,
+      view: [-6.5, 6.5, -1.5, 1.5], fview: [-6.5, 6.5, -1.5, 1.5] },
+  };
+  function slopetrace(root) {
+    const keys = (root.dataset.funs || 'cubic,parab,bump,absx,sine').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: TRACE[k].label })));
+    const xS = slider('x', { min: 0, max: 1, step: 0.01 }, update);
+    const showB = h('button', { type: 'button', text: 'Show f′' });
+    const formula = h('div', { class: 'formula' });
+    const topBox = h('div');
+    const botBox = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'Slope of the tangent, plotted as a function' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, xS.wrap, showB),
+      formula, topBox, h('div', { class: 'sublabel', text: 'below: the slope of the tangent at each x, i.e. f′(x)' }), botBox, readout);
+    const top = makeFPlot(topBox, 640, 230);
+    const bot = makeFPlot(botBox, 640, 200);
+    let shown = false;
+    showB.addEventListener('click', () => { shown = true; update(); });
+    sel.addEventListener('change', reset);
+
+    function reset() {
+      const T = TRACE[sel.value];
+      const [x0, x1] = T.view;
+      xS.input.min = x0; xS.input.max = x1; xS.input.step = (x1 - x0) / 400;
+      xS.input.value = x0 + (x1 - x0) * 0.04;
+      shown = false;
+      update();
+    }
+
+    function update() {
+      const T = TRACE[sel.value];
+      let x = +xS.input.value;
+      if (Math.abs(x) < 1e-9) x = 0;
+      const y = T.f(x);
+      const m = T.fp(x);
+      xS.out.textContent = fmt(x);
+      tex(formula, T.tex, true);
+      const curves = [{ f: T.f }];
+      if (isFinite(m)) curves.push({ f: (t) => y + m * (t - x), cls: 'tangent' });
+      top.draw({ view: T.view, curves, marks: [{ x, y }] });
+      const bc = [];
+      if (shown) bc.push({ f: T.fp, breaks: T.fbreaks, cls: 'faint' });
+      bc.push({ f: T.fp, breaks: T.fbreaks, from: T.view[0], to: x, cls: 'trace' });
+      bot.draw({ view: T.fview, curves: bc, marks: isFinite(m) ? [{ x, y: m }] : [],
+        holes: shown || x > 0 ? T.fholes : [] });
+      readout.className = 'readout';
+      readout.textContent = isFinite(m)
+        ? `At x = ${fmt(x)} the tangent has slope ${fmt(m)}${Math.abs(m) < 1e-9 ? ' (horizontal tangent)' : m > 0 ? ' (graph going up)' : ' (graph going down)'}. Move x and predict the next part of the lower graph.`
+        : `At x = ${fmt(x)} the graph has a corner: no tangent, no value of f′.`;
+    }
+    reset();
+  }
+
+  // ------------------------------------------------------------ zoomlin
+  // Zoom in on (a, f(a)): differentiable means "looks like a line up close".
+  const ZOOM = {
+    sq1:   { label: 'x² at a = 1', tex: 'f(x)=x^2,\\qquad a=1', f: (x) => x * x, a: 1, kind: 'smooth', fp: 2, w0: 2 },
+    sin0:  { label: 'sin x at a = 0', tex: 'f(x)=\\sin x,\\qquad a=0', f: Math.sin, a: 0, kind: 'smooth', fp: 1, w0: 3,
+      note: 'Its slope at $0$ is $\\lim_{h\\to0}\\frac{\\sin h}{h}=1$: the limit from Session 2.' },
+    abs0:  { label: '|x| at a = 0', tex: 'f(x)=|x|,\\qquad a=0', f: Math.abs, a: 0, kind: 'corner', w0: 2 },
+    cbrt0: { label: '∛x at a = 0', tex: 'f(x)=\\sqrt[3]{x},\\qquad a=0', f: Math.cbrt, a: 0, kind: 'vertical', w0: 2 },
+    xsin:  { label: 'x·sin(1/x) at a = 0', tex: 'f(x)=x\\sin\\tfrac1x,\\ f(0)=0,\\qquad a=0', f: (x) => (x === 0 ? 0 : x * Math.sin(1 / x)),
+      a: 0, kind: 'osc', w0: 0.5, bound: Math.abs },
+    x2sin: { label: 'x²·sin(1/x) at a = 0', tex: 'f(x)=x^2\\sin\\tfrac1x,\\ f(0)=0,\\qquad a=0', f: (x) => (x === 0 ? 0 : x * x * Math.sin(1 / x)),
+      a: 0, kind: 'smooth', fp: 0, w0: 0.5, bound: (x) => x * x,
+      note: 'The wiggles shrink faster than the window: $\\left|\\frac{f(h)-f(0)}{h}\\right| = \\left|h\\sin\\frac1h\\right| \\le |h| \\to 0$, so $f\'(0)=0$.' },
+  };
+  function zoomlin(root) {
+    const keys = (root.dataset.funs || 'sq1,sin0,abs0,cbrt0,xsin,x2sin').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: ZOOM[k].label })));
+    const zS = slider('zoom', { min: 0, max: 100, value: 0 }, update);
+    const tan = h('input', { type: 'checkbox' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const winNote = h('div', { class: 'sublabel' });
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'Zoom in on the point' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, zS.wrap, h('label', null, tan, 'tangent line')),
+      formula, plotBox, winNote, readout);
+    const plot = makeFPlot(plotBox);
+    sel.addEventListener('change', () => { zS.input.value = 0; update(); });
+    tan.addEventListener('change', update);
+
+    function update() {
+      const Z = ZOOM[sel.value];
+      const k = +zS.input.value;
+      const mag = Math.pow(10, k / 20);
+      const w = Z.w0 / mag;
+      const a = Z.a;
+      const fa = Z.f(a);
+      zS.out.textContent = '×' + (mag < 10 ? mag.toFixed(1) : fmt(Math.round(mag)));
+      tex(formula, Z.tex, true);
+      // plot in window units: u = (x − a)/w, v = (f(x) − f(a))/w, so the
+      // tick labels stay readable at any zoom and slopes are unchanged
+      const r = 0.55;
+      const rel = (g) => (u) => (g(a + u * w) - fa) / w;
+      const curves = [];
+      if (Z.bound) curves.push({ f: rel((x) => Z.bound(x) + fa), cls: 'bound' }, { f: rel((x) => fa - Z.bound(x)), cls: 'bound' });
+      curves.push({ f: rel(Z.f), n: Z.kind === 'osc' || Z.bound ? 4000 : 1500 });
+      if (tan.checked && Z.kind === 'smooth') curves.push({ f: (u) => Z.fp * u, cls: 'tangent' });
+      plot.draw({ view: [-1, 1, -r, r], curves, dots: [[0, 0]], vas: tan.checked && Z.kind === 'vertical' ? [0] : [] });
+      winNote.textContent = `Window centred at (${fmt(a)}, ${fmt(fa)}), half-width w = ${fmt(w)}. Axes are in units of w, so slopes are true slopes.`;
+      const msgs = {
+        smooth: `Zoomed ×${fmt(Math.round(mag))}: ${k < 40 ? 'keep zooming.' : `the graph is almost a straight line of slope ${Z.fp}. Differentiable, f′(${a}) = ${Z.fp}.`}`,
+        corner: 'However far you zoom, the picture is the same V: slope −1 on the left, +1 on the right. No single tangent line: not differentiable at 0.',
+        vertical: `${k < 30 ? 'Keep zooming.' : 'The graph straightens out, but into a vertical line: the slopes h^(−2/3) blow up. Vertical tangent, no derivative.'}`,
+        osc: 'At every scale the graph keeps oscillating between the lines y = x and y = −x. The secant slopes sin(1/h) never settle: continuous at 0, not differentiable.',
+      };
+      readout.className = 'readout ' + (Z.kind === 'smooth' ? (k < 40 ? '' : 'good') : 'bad');
+      readout.innerHTML = msgs[Z.kind] + (Z.note && (k >= 40 || Z.kind !== 'smooth') ? ' ' + Z.note : '');
+      typeset(readout);
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ numdiff
+  // Forward and central differences on a computer: error versus h.
+  const ND = {
+    cube: { label: 'x³ at a = 1 (exact f′ = 3)', tex: 'f(x)=x^3,\\ a=1,\\ f\'(1)=3', f: (x) => x * x * x, a: 1, exact: 3 },
+    root: { label: '√x at a = 4 (exact f′ = 1/4)', tex: 'f(x)=\\sqrt x,\\ a=4,\\ f\'(4)=\\tfrac14', f: Math.sqrt, a: 4, exact: 0.25 },
+  };
+  function numdiff(root) {
+    const keys = (root.dataset.funs || 'cube,root').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: ND[k].label })));
+    const kS = slider('h = 10^−k, k', { min: 0, max: 16, step: 0.25, value: 2 }, update);
+    const fw = h('input', { type: 'checkbox' });
+    const ce = h('input', { type: 'checkbox' });
+    fw.checked = true;
+    [fw, ce].forEach((c) => c.addEventListener('change', update));
+    sel.addEventListener('change', update);
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const tbody = h('tbody');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'How small should h be on a computer?' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, kS.wrap,
+        h('label', { class: 'chip g0' }, fw, h('span', { class: 'sw' }), 'forward'),
+        h('label', { class: 'chip g4' }, ce, h('span', { class: 'sw' }), 'central')),
+      formula, plotBox,
+      h('div', { class: 'sublabel', text: 'horizontal: k, where h = 10^−k · vertical: log₁₀ of the error |estimate − exact|' }),
+      h('div', { class: 'tablewrap' }, h('table', { class: 'vals' },
+        h('thead', null, h('tr', null, ...['h', 'forward (f(a+h) − f(a))/h', 'error', 'central (f(a+h) − f(a−h))/2h', 'error'].map((t) => h('th', { text: t })))),
+        tbody)),
+      readout);
+    const plot = makeFPlot(plotBox, 640, 280);
+    const fwd = (F, hh) => (F.f(F.a + hh) - F.f(F.a)) / hh;
+    const cen = (F, hh) => (F.f(F.a + hh) - F.f(F.a - hh)) / (2 * hh);
+    const lg = (e) => Math.max(-16.9, Math.log10(e || 1e-17));
+
+    function best(F, method) {
+      let bk = 0;
+      let be = Infinity;
+      for (let k = 0; k <= 16; k += 0.25) {
+        const e = Math.abs(method(F, Math.pow(10, -k)) - F.exact);
+        if (e < be) { be = e; bk = k; }
+      }
+      return [bk, be];
+    }
+
+    function update() {
+      const F = ND[sel.value];
+      const k = +kS.input.value;
+      const hh = Math.pow(10, -k);
+      kS.out.textContent = fmt(k);
+      tex(formula, F.tex, true);
+      const curves = [];
+      const marks = [];
+      if (fw.checked) {
+        curves.push({ f: (t) => lg(Math.abs(fwd(F, Math.pow(10, -t)) - F.exact)), n: 640, cls: 'm-fw' });
+        marks.push({ x: k, y: lg(Math.abs(fwd(F, hh) - F.exact)) });
+      }
+      if (ce.checked) {
+        curves.push({ f: (t) => lg(Math.abs(cen(F, Math.pow(10, -t)) - F.exact)), n: 640, cls: 'm-ce' });
+        marks.push({ x: k, y: lg(Math.abs(cen(F, hh) - F.exact)) });
+      }
+      plot.draw({ view: [0, 16, -17, 1], curves, marks });
+      tbody.replaceChildren();
+      for (const kk of [1, 2, 4, 6, 8, 10, 12, 14, 16]) {
+        const t = Math.pow(10, -kk);
+        const a1 = fwd(F, t);
+        const a2 = cen(F, t);
+        tbody.append(h('tr', { class: Math.abs(kk - k) < 0.5 ? 'cur' : null },
+          h('td', { text: `1e-${kk}` }), h('td', { text: fmt(a1) }), h('td', { text: fmt(Math.abs(a1 - F.exact)) }),
+          h('td', { text: fmt(a2) }), h('td', { text: fmt(Math.abs(a2 - F.exact)) })));
+      }
+      const [kf, ef] = best(F, fwd);
+      const [kc, ec] = best(F, cen);
+      readout.className = 'readout';
+      readout.textContent = `Smaller h helps only up to a point. Best forward difference near h = 10^−${fmt(kf)} (error ≈ ${fmt(ef)}); `
+        + `best central difference near h = 10^−${fmt(kc)} (error ≈ ${fmt(ec)}). Beyond that, f(a+h) − f(a) subtracts two almost equal `
+        + 'floating-point numbers and rounding errors (about 10^−16 / h) take over. At h = 10^−16, 1 + h is exactly 1 in double precision.';
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ timer
+  // Countdown for in-class activities: data-min="7".
+  function timer(root) {
+    const total = Math.round((+root.dataset.min || 5) * 60);
+    let left = total;
+    let id = 0;
+    const disp = h('span', { class: 't-disp' });
+    const go = h('button', { type: 'button', class: 'primary', text: 'Start' });
+    const reset = h('button', { type: 'button', text: 'Reset' });
+    const show = () => {
+      disp.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      root.classList.toggle('done', left === 0);
+    };
+    const stop = () => { clearInterval(id); id = 0; };
+    go.addEventListener('click', () => {
+      if (id) { stop(); go.textContent = 'Resume'; return; }
+      if (!left) return;
+      go.textContent = 'Pause';
+      id = setInterval(() => {
+        left = Math.max(0, left - 1);
+        show();
+        if (!left) { stop(); go.textContent = 'Time!'; }
+      }, 1000);
+    });
+    reset.addEventListener('click', () => { stop(); left = total; go.textContent = 'Start'; show(); });
+    root.classList.add('timer');
+    root.append(h('span', { class: 't-label', text: root.dataset.label || 'Timer' }), disp, go, reset);
+    show();
+  }
+
   // ------------------------------------------------------------ progress bar
   function progressBar() {
     const bar = document.querySelector('.progress');
@@ -1440,6 +1788,7 @@
   const WIDGETS = {
     explorer, epsgame, squeeze, quiz, classify, stepper, predict, vote, newton: newtonTable, zeno,
     fplot, approach, epsdelta, unitcircle, growth, contcheck, bisect, evt,
+    secant, slopetrace, zoomlin, numdiff, timer,
   };
 
   // Scale down slides that are taller than the screen (not on phones).
