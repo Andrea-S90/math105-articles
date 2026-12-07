@@ -7,7 +7,9 @@
  * Page contract: <div id="quiz"></div> and
  * <script type="application/json" id="quiz-data">{...}</script>, see
  * articles/quiz-06/index.html. URL options: ?review (teacher view: all
- * questions, hints and answers), ?reset (forget the attempt on this device).
+ * questions, hints and answers), ?reset (forget the attempt on this device),
+ * ?test (teacher trial run: ignores the class window, 5 minutes, name sent
+ * as "[TEST] ...", kept apart from the real attempt on this device).
  * Without "endpoint" the quiz runs in demo mode: nothing leaves the device and
  * the student can download a CSV.
  */
@@ -18,7 +20,8 @@
   var root = document.getElementById("quiz");
   var cfg = JSON.parse(document.getElementById("quiz-data").textContent);
   var params = new URLSearchParams(location.search);
-  var KEY = "math105-quiz-" + cfg.id;
+  var TEST = params.has("test");
+  var KEY = "math105-quiz-" + cfg.id + (TEST ? "-test" : "");
   var LETTERS = "ABCDEFGH";
   var endpoint = (cfg.endpoint || "").trim();
   var state = null;
@@ -28,8 +31,9 @@
   function now() { return Date.now() + skew; }
   // Fixed class window (opensAt/closesAt, ISO with time zone) or, without
   // closesAt, "minutes" from each student's own start.
-  var OPENS = cfg.opensAt ? Date.parse(cfg.opensAt) : null;
-  var CLOSES = cfg.closesAt ? Date.parse(cfg.closesAt) : null;
+  var OPENS = cfg.opensAt && !TEST ? Date.parse(cfg.opensAt) : null;
+  var CLOSES = cfg.closesAt && !TEST ? Date.parse(cfg.closesAt) : null;
+  if (TEST) cfg.minutes = 5;
   function hhmm(t) {
     return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }  // active time counts only while a question is shown
@@ -90,7 +94,7 @@
   }
   function deadline() {
     var d = CLOSES || state.startedAt + cfg.minutes * 60000;
-    if (state.closesAt) d = Math.min(d, Date.parse(state.closesAt));
+    if (state.closesAt && !TEST) d = Math.min(d, Date.parse(state.closesAt));
     return d;
   }
   function hintsUsed(it) { return it.h2 != null ? 2 : it.h1 != null ? 1 : 0; }
@@ -142,6 +146,8 @@
     card.appendChild(el("h1", null, esc(cfg.title)));
     card.appendChild(el("p", { class: "sub" }, esc(cfg.subtitle || "")));
     card.appendChild(el("div", { class: "rules" }, cfg.intro || ""));
+    if (TEST) card.appendChild(el("p", { class: "banner" },
+      "Test mode: no time window, 5 minutes; your row in the Sheet is marked [TEST]. Delete it before class."));
     if (!endpoint) card.appendChild(el("p", { class: "banner" },
       "Demo mode: answers stay on this device (no collection server configured)."));
     card.appendChild(el("label", { for: "qz-name" }, "Full name (as on the class list)"));
@@ -333,7 +339,7 @@
   // ---------------------------------------------------------------- submit
   function payload() {
     return {
-      v: VERSION, quiz: cfg.id, attempt: state.attempt, name: state.name, code: state.code,
+      v: VERSION, quiz: cfg.id, attempt: state.attempt, name: (TEST ? "[TEST] " : "") + state.name, code: state.code,
       startedAt: new Date(state.startedAt).toISOString(),
       submittedAt: new Date(state.submittedAt).toISOString(),
       duration: secs(state.submittedAt - state.startedAt), endReason: state.endReason,
