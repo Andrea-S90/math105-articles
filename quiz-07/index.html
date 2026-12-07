@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Opening quiz · Session 7</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<link rel="stylesheet" href="../assets/quiz.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/quiz.js"></script>
+</head>
+<body class="quiz-page">
+<main class="qz" id="quiz"><p>Loading the quiz…</p></main>
+
+<!--
+  Opening quiz for Session 7 (Tue 8 Dec 2026), on the Session 6 material
+  (implicit differentiation, inverse and inverse trigonometric functions,
+  logarithmic differentiation up to x^x; long products and higher derivatives
+  were not covered in class). Same format as quiz-06:
+  window 9:00-9:15 Barcelona time; hint 1 names the strategy, hint 2 does the
+  first step and crosses out two options. "answer"/"remove" count from 0.
+  Before class: add a row "s07" to the Quizzes tab of the Sheet (class code,
+  "open" ticked). Teacher view: ?review
+-->
+<script type="application/json" id="quiz-data">
+{
+ "id": "s07",
+ "title": "Opening quiz · Session 7",
+ "subtitle": "Math105 Calculus 1 · on Session 6: implicit, inverse and logarithmic differentiation",
+ "opensAt": "2026-12-08T09:00:00+01:00",
+ "closesAt": "2026-12-08T09:15:00+01:00",
+ "minutes": 15,
+ "endpoint": "https://script.google.com/macros/s/AKfycbyHxlHDwHKisYi87If-sZBwBSFXvSQPz-OjFt-8Xr3mGVofol0hWb51obEvtHi-m0EiZw/exec",
+ "reveal": "score",
+ "intro": "<p>Alone, no notes, no AI. Pen and paper are fine. Each question has <b>up to two hints</b>: hint 1 says which idea to use, hint 2 does the first step and crosses out two wrong options. Using a hint is fine and does not lower your mark; it tells us what to revise. You can skip a question and come back to it; a locked answer is final.</p>",
+ "paths": [
+  {
+   "min": 5,
+   "max": 6,
+   "text": "Today's homework: try the <b>Open</b> path."
+  },
+  {
+   "min": 3,
+   "max": 4,
+   "text": "Today's homework: your choice of path."
+  },
+  {
+   "min": 0,
+   "max": 2,
+   "text": "Today's homework: take the <b>Guided</b> path, and reread §02–§04 of Session 6 tonight (implicit, inverse and logarithmic differentiation)."
+  }
+ ],
+ "questions": [
+  {
+   "id": "Q1",
+   "topic": "implicit differentiation",
+   "q": "The point $(1, 2)$ lies on the curve $x\\,y^2 = 4$. The slope of the tangent there is",
+   "options": [
+    "$-1$",
+    "$-4$",
+    "$-\\dfrac12$",
+    "$1$"
+   ],
+   "answer": 0,
+   "hints": [
+    {
+     "text": "Differentiate both sides with respect to $x$, treating $y$ as $y(x)$. The left side is a product, and $(y^2)' = 2y\\,y'$."
+    },
+    {
+     "text": "$(x\\,y^2)' = 1\\cdot y^2 + x\\cdot 2y\\,y'$, and the right side gives $0$. Now put $x = 1$, $y = 2$ and solve for $y'$.",
+     "remove": [
+      1,
+      3
+     ]
+    }
+   ],
+   "why": "$y^2 + 2xy\\,y' = 0$, so $y' = -\\dfrac{y}{2x} = -1$ at $(1,2)$."
+  },
+  {
+   "id": "Q2",
+   "topic": "inverse trig + chain rule",
+   "q": "$\\dfrac{d}{dx}\\,\\arctan\\!\\big(x^2\\big) =$",
+   "options": [
+    "$\\dfrac{1}{1+x^4}$",
+    "$\\dfrac{2x}{1+x^2}$",
+    "$\\dfrac{2x}{1+x^4}$",
+    "$\\dfrac{2x}{\\sqrt{1-x^4}}$"
+   ],
+   "answer": 2,
+   "hints": [
+    {
+     "text": "$(\\arctan u)' = \\dfrac{1}{1+u^2}\\cdot u'$ (chain rule). What is $u$?"
+    },
+    {
+     "text": "$u = x^2$, so $u^2 = x^4$ and $u' = 2x$.",
+     "remove": [
+      0,
+      3
+     ]
+    }
+   ],
+   "why": "$\\dfrac{1}{1+(x^2)^2}\\cdot 2x$. Option A forgets $u'$; option B squares the wrong thing; option D is the arcsin formula."
+  },
+  {
+   "id": "Q3",
+   "topic": "inverse function rule",
+   "q": "$f(x) = x^3 + x$ is invertible and $f(1) = 2$. Then $(f^{-1})'(2) =$",
+   "options": [
+    "$\\dfrac{1}{13}$",
+    "$\\dfrac14$",
+    "$4$",
+    "$\\dfrac12$"
+   ],
+   "answer": 1,
+   "hints": [
+    {
+     "text": "$(f^{-1})'(b) = \\dfrac{1}{f'(a)}$ where $f(a) = b$: use $f'$ at the <em>mirror</em> point $a$, not at $b$."
+    },
+    {
+     "text": "$f'(x) = 3x^2 + 1$, and the mirror point of $b = 2$ is $a = 1$.",
+     "remove": [
+      0,
+      2
+     ]
+    }
+   ],
+   "why": "$f'(1) = 4$, so $(f^{-1})'(2) = \\frac14$. Option A is $1/f'(2)$, the classic mistake."
+  },
+  {
+   "id": "Q4",
+   "topic": "logarithmic differentiation",
+   "q": "For $x > 0$, $\\dfrac{d}{dx}\\,x^{2x} =$",
+   "options": [
+    "$2x\\cdot x^{2x-1}$",
+    "$x^{2x}\\cdot 2\\ln x$",
+    "$2x^{2x}(\\ln x + 1)$",
+    "$x^{2x}(\\ln x + 1)$"
+   ],
+   "answer": 2,
+   "hints": [
+    {
+     "text": "Variable base <b>and</b> variable exponent: neither the power rule nor the exponential rule applies. Take $\\ln$ of both sides first."
+    },
+    {
+     "text": "$\\ln y = 2x\\ln x$. Differentiate: $\\dfrac{y'}{y} = 2\\ln x + 2x\\cdot\\dfrac1x$. Multiply by $y$.",
+     "remove": [
+      0,
+      1
+     ]
+    }
+   ],
+   "why": "$\\dfrac{y'}{y} = 2\\ln x + 2$, so $y' = 2x^{2x}(\\ln x + 1)$. Options A and B each use only one of the two rules."
+  },
+  {
+   "id": "Q5",
+   "topic": "tangent to arctan",
+   "q": "The tangent line to $y = \\arctan x$ at $x = 1$ is",
+   "options": [
+    "$y = \\dfrac{\\pi}{4} + (x - 1)$",
+    "$y = \\dfrac12(x - 1)$",
+    "$y = \\dfrac{\\pi}{4} + \\dfrac12(x - 1)$",
+    "$y = \\dfrac{\\pi}{4} + 2(x - 1)$"
+   ],
+   "answer": 2,
+   "hints": [
+    {
+     "text": "The tangent at $x = a$ is $y = f(a) + f'(a)(x - a)$, and $(\\arctan x)' = \\dfrac{1}{1 + x^2}$."
+    },
+    {
+     "text": "$f(1) = \\arctan 1 = \\dfrac{\\pi}{4}$ and $f'(1) = \\dfrac{1}{1 + 1}$.",
+     "remove": [
+      1,
+      3
+     ]
+    }
+   ],
+   "why": "$y = \\frac{\\pi}{4} + \\frac12(x - 1)$. Option A uses slope $1$; option B forgets $f(1)$; option D inverts the slope."
+  },
+  {
+   "id": "Q6",
+   "topic": "arcsin derivative",
+   "q": "The slope of $y = \\arcsin x$ at $x = \\tfrac12$ is",
+   "options": [
+    "$\\dfrac{\\sqrt3}{2}$",
+    "$\\dfrac{2}{\\sqrt3}$",
+    "$\\dfrac43$",
+    "$2$"
+   ],
+   "answer": 1,
+   "hints": [
+    {
+     "text": "$(\\arcsin x)' = \\dfrac{1}{\\sqrt{1-x^2}}$ for $-1 < x < 1$."
+    },
+    {
+     "text": "$1 - \\left(\\tfrac12\\right)^2 = \\tfrac34$, and $\\sqrt{\\tfrac34} = \\tfrac{\\sqrt3}{2}$. Take the reciprocal.",
+     "remove": [
+      2,
+      3
+     ]
+    }
+   ],
+   "why": "$\\dfrac{1}{\\sqrt3/2} = \\dfrac{2}{\\sqrt3} \\approx 1.155$. Option A forgets the reciprocal; option C forgets the square root."
+  }
+ ]
+}
+</script>
+</body>
+</html>

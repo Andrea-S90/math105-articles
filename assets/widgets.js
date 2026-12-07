@@ -11,7 +11,9 @@
  * for differentiation rules: prodrect, chainlines, expbase, sinnudge,
  * derivcheck, autodiff (expression parser + dual-number differentiation);
  * Session 6: implicit (implicit curves and tangents), invslope (inverse
- * functions mirrored in y = x), dtower (higher derivatives).
+ * functions mirrored in y = x), dtower (higher derivatives), implot.
+ * Session 7: graph (static labelled graph), mvt (secant vs tangent),
+ * boxopt (open-box volume, explore first).
  *
  * Step-by-step reveal (projector mode only): elements with class="step"
  * inside a slide stay hidden until the next n / → / PageDown, in document
@@ -2943,12 +2945,207 @@
     plot.draw({ view, paths: [{ pts: contour(C.F, view) }] });
   }
 
+  // ============================================================ Session 7
+  // MVT, extrema, optimisation.
+
+  // ------------------------------------------------------------ graph
+  // Static, labelled graph: data-g picks an entry of GRAPHS. Marks carry a
+  // short label; several on one slide make a gallery.
+  const GRAPHS = {
+    ext: { tex: 'f(x)=x^3-3x\\ \\text{on}\\ [-2.5,\\ 2]', f: (x) => x ** 3 - 3 * x, from: -2.5, to: 2, view: [-2.8, 2.4, -9, 4],
+      marks: [[-1, 2, 'local max'], [1, -2, 'local min'], [2, 2, 'endpoint'], [-2.5, -8.125, 'endpoint']] },
+    x3: { tex: 'f(x)=x^3', f: (x) => x ** 3, from: -1.6, to: 1.6, view: [-1.8, 1.8, -3, 3],
+      marks: [[0, 0, "f'(0)=0, no extremum"]] },
+    abs: { tex: 'f(x)=|x|', f: Math.abs, from: -2, to: 2, view: [-2.2, 2.2, -0.6, 2.2],
+      marks: [[0, 0, "min, f'(0) undefined"]] },
+    cim: { tex: 'f(x)=x^3-3x\\ \\text{on}\\ [0,\\ 2]', f: (x) => x ** 3 - 3 * x, from: 0, to: 2, view: [-0.5, 2.5, -3, 3],
+      marks: [[0, 0, 'f(0) = 0'], [1, -2, 'f(1) = −2, min'], [2, 2, 'f(2) = 2, max']] },
+    x23: { tex: 'f(x)=x^{2/3}\\ \\text{on}\\ [-1,\\ 8]', f: (x) => Math.cbrt(x * x), from: -1, to: 8, view: [-1.6, 8.6, -0.6, 4.6],
+      marks: [[-1, 1, 'f(−1) = 1'], [0, 0, 'f(0) = 0, min'], [8, 4, 'f(8) = 4, max']] },
+  };
+  function graph(root) {
+    const G = GRAPHS[root.dataset.g || 'ext'];
+    const W = +(root.dataset.w || 360);
+    const H = +(root.dataset.h || 260);
+    const formula = h('div', { class: 'formula' });
+    const box = h('div');
+    root.append(formula, box);
+    tex(formula, G.tex, true);
+    const plot = makeFPlot(box, W, H);
+    plot.draw({ view: G.view, curves: [{ f: G.f, from: G.from, to: G.to }], dots: G.marks.map(([x, y]) => [x, y]) });
+    const g = s('g', null, plot.svg);
+    for (const [x, y, lab] of G.marks) {
+      const right = plot.X(x) < W * 0.62;
+      const above = plot.Y(y) > 40;
+      s('text', { x: plot.X(x) + (right ? 9 : -9), y: plot.Y(y) + (above ? -9 : 18), 'text-anchor': right ? 'start' : 'end', class: 'rlabel' }, g)
+        .textContent = lab;
+    }
+  }
+
+  // ------------------------------------------------------------ mvt
+  // Secant from (a, f(a)) to (b, f(b)); slide c and compare f′(c) with the
+  // secant slope. cs = the points the MVT promises (empty when a hypothesis fails).
+  const MVTC = {
+    sq: { label: 'x² on [1, 3]', tex: 'f(x)=x^2\\ \\text{on}\\ [1,3]', f: (x) => x * x, fp: (x) => 2 * x, a: 1, b: 3, view: [0, 3.6, -1, 10.5], cs: [2],
+      note: 'Secant slope $\\frac{9-1}{3-1} = 4$, and $f\'(c) = 2c = 4$ at $c = 2$: the midpoint, for a parabola only.' },
+    sqrt: { label: '√x on [0, 4]', tex: 'f(x)=\\sqrt{x}\\ \\text{on}\\ [0,4]', f: Math.sqrt, fp: (x) => 0.5 / Math.sqrt(x), a: 0, b: 4, view: [-0.4, 4.6, -0.5, 2.6], cs: [1],
+      note: 'Secant slope $\\frac{2-0}{4} = \\frac12$, and $\\frac{1}{2\\sqrt c} = \\frac12$ at $c = 1$, not at the midpoint. $f$ is not differentiable at $0$, but the MVT only needs differentiability on the open interval $(0, 4)$.' },
+    cub: { label: 'x³ − 3x on [−2, 2]', tex: 'f(x)=x^3-3x\\ \\text{on}\\ [-2,2]', f: (x) => x ** 3 - 3 * x, fp: (x) => 3 * x * x - 3, a: -2, b: 2, view: [-2.4, 2.4, -3, 3],
+      cs: [-2 / Math.sqrt(3), 2 / Math.sqrt(3)],
+      note: 'Secant slope $\\frac{2-(-2)}{4} = 1$; $3c^2 - 3 = 1$ gives $c = \\pm\\frac{2}{\\sqrt3} \\approx \\pm1.155$. Two points: the MVT promises <b>at least</b> one.' },
+    abs: { label: '|x| on [−1, 1]', tex: 'f(x)=|x|\\ \\text{on}\\ [-1,1]', f: Math.abs, fp: (x) => (x > 0 ? 1 : x < 0 ? -1 : NaN), a: -1, b: 1, view: [-1.4, 1.4, -0.4, 1.4], cs: [],
+      note: 'Secant slope $0$, but $f\'(c) = \\pm1$ everywhere: no $c$ works. The MVT does not apply: $|x|$ is not differentiable at $0$.' },
+    jump: { label: 'a jump on [0, 2]', tex: 'f(x)=\\begin{cases}x & x<1\\\\ x-1 & x\\ge1\\end{cases}\\ \\text{on}\\ [0,2]',
+      f: (x) => (x < 1 ? x : x - 1), fp: () => 1, a: 0, b: 2, view: [-0.3, 2.3, -0.4, 1.4], breaks: [1], cs: [],
+      note: 'Secant slope $\\frac12$, but $f\' = 1$ wherever it exists: no $c$ works. The MVT does not apply: $f$ is not continuous on $[0, 2]$.' },
+  };
+  function mvt(root) {
+    const keys = (root.dataset.funs || 'sq,sqrt,cub,abs,jump').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: MVTC[k].label })));
+    const cS = slider('c', { min: 1, max: 999, value: 300 }, update);
+    const showB = h('button', { type: 'button', text: 'Show the MVT points' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'A tangent parallel to the secant' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, cS.wrap, showB), formula, plotBox, readout);
+    const plot = makeFPlot(plotBox, 640, 290);
+    let shown = false;
+    sel.addEventListener('change', () => { shown = false; cS.input.value = 300; update(); });
+    showB.addEventListener('click', () => { shown = true; update(); });
+
+    function update() {
+      const C = MVTC[sel.value];
+      const c = C.a + ((C.b - C.a) * +cS.input.value) / 1000;
+      const fa = C.f(C.a);
+      const fb = C.f(C.b);
+      const m = (fb - fa) / (C.b - C.a);
+      const fc = C.f(c);
+      const fpc = C.fp(c);
+      cS.out.textContent = fmt(+c.toFixed(3));
+      tex(formula, C.tex, true);
+      const curves = [{ f: C.f, from: C.a, to: C.b, breaks: C.breaks },
+        { f: (x) => fa + m * (x - C.a), cls: 'secant' }];
+      if (isFinite(fpc)) curves.push({ f: (x) => fc + fpc * (x - c), cls: 'tangent' });
+      const o = { view: C.view, curves, dots: [[C.a, fa], [C.b, fb]], marks: [{ x: c, y: fc }] };
+      if (shown) o.holes = C.cs.map((x) => [x, C.f(x)]);
+      plot.draw(o);
+      const close = isFinite(fpc) && Math.abs(fpc - m) < 0.02 * Math.max(1, Math.abs(m));
+      readout.className = 'readout' + (close ? ' good' : '');
+      if (shown) {
+        readout.innerHTML = C.note;
+        typeset(readout);
+      } else {
+        readout.textContent = `Secant slope (f(b) − f(a))/(b − a) = ${fmt(m)}.  Tangent slope f′(c) = ${isFinite(fpc) ? fmt(+fpc.toFixed(4)) : 'undefined'}.`
+          + (close ? '  Parallel!' : '  Move c until the tangent is parallel to the secant.');
+      }
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ boxopt
+  // Open box from a W × L sheet: cut squares of side x, fold. V(x) and its
+  // tangent; record values; reveal the exact maximum.
+  const BOXS = {
+    s12: { label: '12 × 12 cm sheet', W: 12, L: 12 },
+    s1610: { label: '16 × 10 cm sheet', W: 16, L: 10 },
+  };
+  function boxopt(root) {
+    const keys = (root.dataset.sheets || 's12,s1610').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a sheet' },
+      ...keys.map((k) => h('option', { value: k, text: BOXS[k].label })));
+    const xS = slider('cut x (cm)', { min: 0, max: 600, value: 100 }, update);
+    const recB = h('button', { type: 'button', text: 'Record' });
+    const exB = h('button', { type: 'button', text: 'Show the exact maximum' });
+    const row = h('div', { class: 'gallery' });
+    const sketchBox = h('div');
+    const plotBox = h('div');
+    row.append(sketchBox, plotBox);
+    const readout = h('div', { class: 'readout' });
+    const tableBox = h('div', { class: 'tablewrap' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'The best box' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, xS.wrap, recB, exB), row, readout, tableBox);
+    const SW = 340;
+    const SH = 250;
+    const sk = s('svg', { viewBox: `0 0 ${SW} ${SH}`, class: 'plot', role: 'img' }, sketchBox);
+    const plot = makeFPlot(plotBox, 360, 240);
+    let rows = [];
+    let shown = false;
+    sel.addEventListener('change', () => { rows = []; shown = false; xS.input.value = 100; update(); });
+    recB.addEventListener('click', () => { rows.push(cur()); update(); });
+    exB.addEventListener('click', () => { shown = true; update(); });
+
+    const B = () => BOXS[sel.value];
+    const V = (x) => { const b = B(); return x * (b.W - 2 * x) * (b.L - 2 * x); };
+    const Vp = (x) => { const b = B(); return 12 * x * x - 4 * (b.W + b.L) * x + b.W * b.L; };
+    const xstar = () => { const b = B(); return ((b.W + b.L) - Math.sqrt((b.W + b.L) ** 2 - 3 * b.W * b.L)) / 6; };
+    const xmax = () => Math.min(B().W, B().L) / 2;
+    const cur = () => { const x = (xmax() * +xS.input.value) / 1000; return { x, v: V(x), vp: Vp(x) }; };
+
+    function sketch(x) {
+      const b = B();
+      sk.replaceChildren();
+      // flat sheet (left) and the folded box (right), same scale
+      const sc = 110 / Math.max(b.W, b.L);
+      const ox = 10;
+      const oy = 30;
+      s('rect', { x: ox, y: oy, width: b.W * sc, height: b.L * sc, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 }, sk);
+      for (const [cx, cy] of [[0, 0], [b.W - x, 0], [0, b.L - x], [b.W - x, b.L - x]]) {
+        s('rect', { x: ox + cx * sc, y: oy + cy * sc, width: x * sc, height: x * sc, fill: 'var(--bad-soft, #fde2e2)', stroke: 'var(--bad, #c0392b)' }, sk);
+      }
+      s('rect', { x: ox + x * sc, y: oy + x * sc, width: Math.max(0, (b.W - 2 * x) * sc), height: Math.max(0, (b.L - 2 * x) * sc),
+        fill: 'none', stroke: 'var(--muted, #888)', 'stroke-dasharray': '4 3' }, sk);
+      s('text', { x: ox, y: oy - 10, class: 'tick' }, sk).textContent = 'cut, then fold';
+      // oblique box
+      const a = (b.W - 2 * x) * sc;
+      const d = (b.L - 2 * x) * sc * 0.5;
+      const hh = x * sc;
+      const bx = 150;
+      const by = 215;
+      const P = (u, v, w) => [bx + u + w * 0.7, by - v - w * 0.7];
+      const poly = (pts, cls) => s('polygon', { points: pts.map((p) => p.join(',')).join(' '), class: cls,
+        fill: cls === 'side' ? 'var(--accent-soft, #e6eefc)' : 'none', stroke: 'currentColor', 'stroke-width': 1.3 }, sk);
+      poly([P(0, 0, 0), P(a, 0, 0), P(a, 0, d), P(0, 0, d)], 'base');
+      poly([P(0, 0, d), P(a, 0, d), P(a, hh, d), P(0, hh, d)], 'side');
+      poly([P(a, 0, 0), P(a, 0, d), P(a, hh, d), P(a, hh, 0)], 'side');
+      poly([P(0, 0, 0), P(0, 0, d), P(0, hh, d), P(0, hh, 0)], 'side');
+      poly([P(0, 0, 0), P(a, 0, 0), P(a, hh, 0), P(0, hh, 0)], 'side');
+      s('text', { x: bx, y: by + 22, class: 'tick' }, sk).textContent = 'the box';
+    }
+
+    function update() {
+      const b = B();
+      const { x, v, vp } = cur();
+      xS.out.textContent = fmt(+x.toFixed(2));
+      sketch(x);
+      const xs = xstar();
+      const vmax = V(xs);
+      const o = { view: [-0.2, xmax() + 0.2, -0.08 * vmax, 1.2 * vmax],
+        curves: [{ f: V, from: 0, to: xmax() }, { f: (t) => v + vp * (t - x), cls: 'tangent', from: x - xmax() / 4, to: x + xmax() / 4 }],
+        marks: [{ x, y: v }] };
+      if (shown) o.hlines = [{ y: vmax, label: `max V = ${fmt(+vmax.toFixed(2))} at x = ${fmt(+xs.toFixed(4))}` }];
+      plot.draw(o);
+      readout.className = 'readout' + (Math.abs(vp) < 0.5 ? ' good' : '');
+      readout.textContent = `x = ${x.toFixed(2)} cm:  base ${(b.W - 2 * x).toFixed(2)} × ${(b.L - 2 * x).toFixed(2)},  V = ${v.toFixed(1)} cm³,  slope of the tangent V′(x) = ${vp.toFixed(1)}.`
+        + (shown ? `  Exact: V′(x) = 0 at x = ${fmt(+xs.toFixed(4))}; V = 0 at both ends x = 0 and x = ${fmt(xmax())}.` : '');
+      tableBox.replaceChildren();
+      if (rows.length) {
+        tableBox.append(h('table', { class: 'vals' },
+          h('thead', null, h('tr', null, h('th', { text: 'x (cm)' }), h('th', { text: 'V (cm³)' }), h('th', { text: 'V′(x)' }))),
+          h('tbody', null, ...rows.map((r) => h('tr', null, h('td', { text: r.x.toFixed(2) }), h('td', { text: r.v.toFixed(1) }), h('td', { text: r.vp.toFixed(1) }))))));
+      }
+    }
+    update();
+  }
+
   const WIDGETS = {
     explorer, epsgame, squeeze, quiz, classify, stepper, predict, vote, newton: newtonTable, zeno,
     fplot, approach, epsdelta, unitcircle, growth, contcheck, bisect, evt,
     secant, slopetrace, zoomlin, numdiff, timer,
     prodrect, chainlines, expbase, sinnudge, derivcheck, autodiff,
     implicit, invslope, dtower, implot,
+    graph, mvt, boxopt,
   };
 
   // Scale down slides that are taller than the screen (not on phones).
