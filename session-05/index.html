@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Differentiation Techniques &amp; Rules</title>
+<meta name="description" content="Math105 Calculus 1, Session 5: the power, constant multiple, sum, product and quotient rules; derivatives of exponential, logarithmic and trigonometric functions; the chain rule; the rules as an algorithm (automatic differentiation with dual numbers).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/widgets.js"></script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+
+<main>
+
+<!-- ================================================================ TITLE -->
+<section class="slide slide-title" id="top">
+  <div class="col">
+    <div class="eyebrow">Math105 · Calculus 1 · Session 5</div>
+    <h1>Rules instead of limits</h1>
+    <p class="lede">Yesterday every derivative was a limit computed by hand. Today we compute a few limits once, for the building blocks, and a few rules for putting blocks together. After that, differentiating any formula is a mechanical process, so mechanical that a computer does it.</p>
+    <div data-widget="vote" data-key="prodrule" data-options="Yes, always|No, not in general|Never, for any f and g|Not sure">
+      Is the derivative of a product the product of the derivatives, $(f\cdot g)' = f'\cdot g'$?
+    </div>
+    <p class="note">Keep your vote; we come back to it at the end.</p>
+    <nav class="toc" aria-label="Contents">
+      <a href="#warmup">00 Warm-up</a>
+      <a href="#basic">01 Powers, sums, constants</a>
+      <a href="#product">02 Product and quotient</a>
+      <a href="#exp">03 Exponentials and logarithms</a>
+      <a href="#trig">04 Trigonometric functions</a>
+      <a href="#chain">05 The chain rule</a>
+      <a href="#code">06 The rules as code</a>
+      <a href="#workshop">07 Workshop</a>
+      <a href="#wrap">08 Wrap-up</a>
+      <a href="#practice">09 Practice</a>
+    </nav>
+  </div>
+</section>
+
+<!-- ================================================================ 00 WARM-UP -->
+<section class="slide" id="warmup">
+  <div class="col">
+    <div class="eyebrow">00 · Warm-up</div>
+    <h2>Yesterday in three questions</h2>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Hands up, then click",
+ "questions": [
+  {"q": "$\\displaystyle\\lim_{h\\to0}\\frac{(2+h)^3-8}{h}$ equals…", "options": ["$12$", "$8$", "$0$", "it does not exist: it is $\\frac00$"], "answer": 0,
+   "why": "It is $f'(2)$ for $f(x) = x^3$: the quotient is $12 + 6h + h^2 \\to 12$."},
+  {"q": "In Session 4 we found $(x^2)' = 2x$, $(x^3)' = 3x^2$, $(\\sqrt x)' = \\frac{1}{2\\sqrt x}$, $(\\frac1x)' = -\\frac{1}{x^2}$. Which pattern fits all four?", "options": ["$(x^r)' = r\\,x^{r-1}$", "$(x^r)' = x^{r-1}$", "$(x^r)' = r\\,x^{r}$", "no common pattern"], "answer": 0,
+   "why": "$\\sqrt x = x^{1/2}$ gives $\\frac12 x^{-1/2}$, and $\\frac1x = x^{-1}$ gives $-x^{-2}$. Today we prove it."},
+  {"q": "$f$ is differentiable at $a$. Which statement must be true?", "options": ["$f$ is continuous at $a$", "$f'$ is continuous at $a$", "$f'(a) \\ne 0$", "$f$ is differentiable everywhere"], "answer": 0,
+   "why": "Differentiable implies continuous. We use exactly this in the proof of the product rule."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 01 BASIC RULES -->
+<section class="slide" id="basic">
+  <div class="col">
+    <div class="eyebrow">01 · Powers, sums, constants</div>
+    <h2>The plan: blocks and glue</h2>
+    <p>Computing $(x^2\sin x)'$ or $\big(\sin(x^2)\big)'$ from the definition is slow and error-prone. Every formula you can write is built from a few blocks with a few operations:</p>
+    <table class="rules">
+      <tr class="step"><td>building blocks</td><td>$c,\quad x^r,\quad e^x,\quad \ln x,\quad \sin x,\quad \cos x$</td><td>one limit each, today</td></tr>
+      <tr class="step"><td>glue</td><td>$f+g,\quad c\,f,\quad f\cdot g,\quad \dfrac fg,\quad f\big(g(x)\big)$</td><td>one rule each, today</td></tr>
+    </table>
+    <p class="step">Example: $\dfrac{x^2\sin x}{1+e^{-x}}$ is a quotient; its top is a product of a power and $\sin$; its bottom is a sum of a constant and $e^{u}$ with $u = -x$. Know the blocks and the glue, and you can differentiate it.</p>
+    <p class="step note">This is how a compiler sees a formula (a tree), and it is how Python, JAX and PyTorch compute derivatives: §06.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Powers, sums, constants</div>
+    <h2>The power rule for $n = 1, 2, 3, \dots$</h2>
+    <div class="box thm">
+      <div class="tag">Theorem</div>
+      <p>$(c)' = 0$ for a constant $c$, and $(x^n)' = n\,x^{n-1}$ for every positive integer $n$.</p>
+    </div>
+    <p class="step"><b>Proof.</b> A constant has every difference quotient $\frac{c-c}{h} = 0$. For $x^n$, expand with the binomial theorem:
+    $$(x+h)^n = x^n + n\,x^{n-1}h + \binom n2 x^{n-2}h^2 + \dots + h^n.$$</p>
+    <p class="step">Subtract $x^n$ and divide by $h$: every term but one still contains a factor $h$,
+    $$\frac{(x+h)^n - x^n}{h} = n\,x^{n-1} + h\Big(\binom n2 x^{n-2} + \dots + h^{n-2}\Big).$$</p>
+    <p class="step">The bracket is a polynomial in $h$, so it has a limit, and $h\cdot(\dots) \to 0$. Hence $(x^n)' = n\,x^{n-1}$. $\ \blacksquare$</p>
+    <p class="step note">Only the term with exactly one $h$ survives. The same idea, “first-order terms survive, products of two small changes vanish”, gives the product rule in §02.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Powers, sums, constants</div>
+    <h2>Sums, constant multiples, all powers</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · Linearity</div>
+      <p>If $f$ and $g$ are differentiable and $c$ is a constant: $\ (c\,f)' = c\,f'\ $ and $\ (f \pm g)' = f' \pm g'$.</p>
+    </div>
+    <p class="step"><b>Proof.</b> Split the difference quotient and use the limit laws of Session 2:
+    $$\frac{(f+g)(x+h)-(f+g)(x)}{h} = \frac{f(x+h)-f(x)}{h} + \frac{g(x+h)-g(x)}{h} \;\to\; f'(x) + g'(x).$$</p>
+    <p class="step"><b>Example.</b> $(3x^4 - 5x^2 + 7)' = 3\cdot4x^3 - 5\cdot2x + 0 = 12x^3 - 10x$.</p>
+    <div class="box thm step">
+      <div class="tag">Theorem · Power rule, every real exponent</div>
+      <p>$(x^r)' = r\,x^{r-1}$ for every real $r$ and $x &gt; 0$ (for integer $r$: every $x$ where $x^r$ is defined). Proof for negative integers in §02, for every real $r$ in §05.</p>
+    </div>
+    <p class="step"><b>Check with Session 4.</b> $(\sqrt x)' = (x^{1/2})' = \frac12 x^{-1/2} = \frac{1}{2\sqrt x}$ and $\left(\frac1x\right)' = (x^{-1})' = -x^{-2}$. Both match yesterday's limits. <b>Habit:</b> rewrite roots and reciprocals as powers first.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Powers, sums, constants</div>
+    <h2>Activity A: power round</h2>
+    <div class="box act">
+      <div class="tag">Activity A · pairs · 5 min</div>
+      <p>Sheet 5, Question 3. One of you rewrites each function as a sum of powers $c\,x^r$, the other differentiates; swap for every item.</p>
+      <ol class="problems">
+        <li>$4x^5 - 3x^2 + 2x - 9$</li>
+        <li>$\sqrt x + \dfrac{1}{x^2}$</li>
+        <li>$\dfrac{x^3 - 2x + 1}{x}$</li>
+        <li>$\sqrt[3]{x^2} + \dfrac{4}{\sqrt x}$</li>
+        <li>$(2x+1)^2$</li>
+        <li>The tangent line to $y = x^3 - 3x$ at $x = 2$.</li>
+      </ol>
+      <div data-widget="timer" data-min="5" data-label="Activity A"></div>
+    </div>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$20x^4 - 6x + 2$.</li>
+        <li>$x^{1/2} + x^{-2}$, so $\frac{1}{2\sqrt x} - \frac{2}{x^3}$.</li>
+        <li>$x^2 - 2 + x^{-1}$, so $2x - \frac{1}{x^2}$.</li>
+        <li>$x^{2/3} + 4x^{-1/2}$, so $\frac23 x^{-1/3} - 2x^{-3/2}$.</li>
+        <li>$4x^2 + 4x + 1$, so $8x + 4$.</li>
+        <li>$f(2) = 2$, $f'(x) = 3x^2 - 3$, $f'(2) = 9$: $y = 2 + 9(x-2) = 9x - 16$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 02 PRODUCT AND QUOTIENT -->
+<section class="slide" id="product">
+  <div class="col">
+    <div class="eyebrow">02 · Product and quotient</div>
+    <h2>Is the derivative of a product the product of the derivatives?</h2>
+    <div data-widget="predict" data-target="prodans" data-options="$6x^3$|$5x^4$|$6x^5$|$x^5$" data-answer="1"
+         data-explain="$x^2\cdot x^3 = x^5$, so the derivative is $5x^4$.">
+      $f(x) = x^2$ and $g(x) = x^3$. What is $(f\cdot g)'$?
+    </div>
+    <div id="prodans">
+      <p>But $f'\cdot g' = 2x\cdot 3x^2 = 6x^3 \ne 5x^4$. So $(fg)' \ne f'g'$ in general. Note: $5x^4 = 2x\cdot x^3 + x^2\cdot 3x^2$. Each factor gets differentiated once, while the other stays put.</p>
+      <p class="note">Why? Picture $f\cdot g$ as the area of a rectangle with sides $f(x)$ and $g(x)$.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Product and quotient</div>
+    <div class="widget" data-widget="prodrect" data-funs="sq,cube,gen"></div>
+    <p class="note">Start with the square: $x$ grows by $\Delta x$, the area grows by two strips $x\,\Delta x$ and a tiny corner $(\Delta x)^2$. Divide by $\Delta x$ and shrink: $(x^2)' = 2x$. Then try $x\cdot x^2$, and the general pair.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Product and quotient</div>
+    <h2>The product rule</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · Product rule</div>
+      <p>If $f$ and $g$ are differentiable at $x$, so is $fg$, and $\ (fg)' = f'g + fg'$.</p>
+    </div>
+    <p class="step"><b>Proof.</b> Add and subtract $f(x+h)\,g(x)$ in the numerator, the “mixed” rectangle of the picture:
+    $$\frac{f(x+h)g(x+h) - f(x)g(x)}{h} = f(x+h)\,\frac{g(x+h)-g(x)}{h} \;+\; g(x)\,\frac{f(x+h)-f(x)}{h}.$$</p>
+    <p class="step">As $h \to 0$: the quotients tend to $g'(x)$ and $f'(x)$, and $f(x+h) \to f(x)$ because <b>differentiable implies continuous</b> (Session 4). So the limit is $f(x)g'(x) + g(x)f'(x)$. $\ \blacksquare$</p>
+    <p class="step"><b>Example.</b> $\big((x^2+1)(x^3-x)\big)' = 2x\,(x^3 - x) + (x^2+1)(3x^2 - 1) = 5x^4 - 1$. Check: the product is $x^5 - x$.</p>
+    <p class="step note">Three factors: $(fgh)' = f'gh + fg'h + fgh'$. Each factor takes its turn being differentiated (Sheet 5, Question 9).</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Product and quotient</div>
+    <h2>The quotient rule</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · Quotient rule</div>
+      <p>If $f, g$ are differentiable at $x$ and $g(x) \ne 0$: $\quad\left(\dfrac fg\right)' = \dfrac{f'g - fg'}{g^2}.$</p>
+    </div>
+    <p class="step"><b>Reciprocal first.</b> Common denominator, then continuity of $g$:
+    $$\frac{\frac{1}{g(x+h)} - \frac{1}{g(x)}}{h} = -\frac{g(x+h)-g(x)}{h}\cdot\frac{1}{g(x+h)\,g(x)} \;\to\; -\frac{g'(x)}{g(x)^2}.$$</p>
+    <p class="step"><b>Then</b> $\frac fg = f\cdot\frac1g$ and the product rule: $\ f'\cdot\frac1g + f\cdot\left(-\frac{g'}{g^2}\right) = \frac{f'g - fg'}{g^2}$. $\ \blacksquare$</p>
+    <p class="step"><b>Sheet 4 homework in one line:</b> $\left(\dfrac{x}{x+1}\right)' = \dfrac{1\cdot(x+1) - x\cdot1}{(x+1)^2} = \dfrac{1}{(x+1)^2}$.</p>
+    <p class="step"><b>Negative powers:</b> $(x^{-n})' = \left(\dfrac{1}{x^n}\right)' = \dfrac{0 - n x^{n-1}}{x^{2n}} = -n\,x^{-n-1}$. The power rule holds for every integer.</p>
+    <p class="step note">Mnemonic: “low d-high minus high d-low, over low squared”. Order matters because of the minus sign.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Product and quotient</div>
+    <div class="widget classify" data-widget="classify">
+<script type="application/json">
+{"title": "Peer instruction: true for all differentiable f, g (g ≠ 0)?",
+ "head": "Statement",
+ "cols": [
+  {"key": "tf", "label": "True or false?", "opts": [["", "—"], ["yes", "true"], ["no", "false"]]}
+ ],
+ "rows": [
+  {"tex": "(fg)' = f'g'", "tf": "no"},
+  {"tex": "\\left(\\tfrac fg\\right)' = \\tfrac{f'}{g'}", "tf": "no"},
+  {"tex": "(5f)' = 5f'", "tf": "yes"},
+  {"tex": "(f^2)' = 2ff'", "tf": "yes"},
+  {"tex": "\\left(\\tfrac1g\\right)' = \\tfrac{1}{g'}", "tf": "no"},
+  {"tex": "(fgh)' = f'gh + fg'h + fgh'", "tf": "yes"},
+  {"tex": "\\left(\\tfrac fg\\right)' = \\tfrac{fg' - f'g}{g^2}", "tf": "no"}
+ ]}
+</script>
+    </div>
+    <p class="note">Vote, discuss 30 seconds with a neighbour, revote, then Check. For each false statement, find a counterexample: $f = g = x$ or $f = 1$, $g = x$ settles all of them.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Product and quotient</div>
+    <h2>Activity B: product and quotient</h2>
+    <div class="box act">
+      <div class="tag">Activity B · groups of 3 · 8 min</div>
+      <p>Sheet 5, Question 4. Scribe writes, skeptic asks “which rule, and why?”, checker verifies (a) by expanding first.</p>
+      <ol class="problems">
+        <li>$x^3(2x-1)$, two ways: product rule, then expanding first.</li>
+        <li>$(\sqrt x + 1)(x^2 - 3)$</li>
+        <li>$\dfrac{x^2}{x^2+1}$</li>
+        <li>$\dfrac{3x-1}{2x+5}$</li>
+        <li>$\dfrac{1}{x^2+x+1}$</li>
+        <li>$f(2) = 3$, $f'(2) = -1$, $g(2) = 4$, $g'(2) = 5$. Find $(fg)'(2)$ and $\left(\frac fg\right)'(2)$.</li>
+      </ol>
+      <div data-widget="timer" data-min="8" data-label="Activity B"></div>
+    </div>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$3x^2(2x-1) + 2x^3 = 8x^3 - 3x^2$; expanding, $(2x^4 - x^3)' = 8x^3 - 3x^2$.</li>
+        <li>$\frac{x^2-3}{2\sqrt x} + 2x(\sqrt x + 1) = \frac{5x^2-3}{2\sqrt x} + 2x$.</li>
+        <li>$\frac{2x(x^2+1) - x^2\cdot 2x}{(x^2+1)^2} = \frac{2x}{(x^2+1)^2}$.</li>
+        <li>$\frac{3(2x+5) - 2(3x-1)}{(2x+5)^2} = \frac{17}{(2x+5)^2}$.</li>
+        <li>$-\frac{2x+1}{(x^2+x+1)^2}$ (reciprocal rule).</li>
+        <li>$(fg)'(2) = (-1)(4) + (3)(5) = 11$; $\left(\frac fg\right)'(2) = \frac{(-1)(4) - (3)(5)}{16} = -\frac{19}{16}$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 03 EXP AND LOG -->
+<section class="slide" id="exp">
+  <div class="col">
+    <div class="eyebrow">03 · Exponentials and logarithms</div>
+    <h2>Exponentials: the derivative is proportional to the function</h2>
+    <p>Take $f(x) = b^x$ with a base $b &gt; 0$. The exponent law $b^{x+h} = b^x b^h$ does all the work:</p>
+    <p class="step">$$\frac{b^{x+h} - b^x}{h} = b^x\cdot\frac{b^h - 1}{h}.$$</p>
+    <p class="step">The second factor does not depend on $x$. Its limit is the slope of $b^x$ at $0$; call it $L(b)$. Then
+    $$(b^x)' = L(b)\cdot b^x,\qquad L(b) = \lim_{h\to0}\frac{b^h-1}{h} = \text{slope of } b^x \text{ at } x = 0.$$</p>
+    <p class="step"><b>Meaning:</b> an exponential grows at a rate proportional to its current size. Bacteria, compound interest, an algorithm doing $2^n$ steps: one more unit of $n$ always multiplies the work by the same factor.</p>
+    <p class="step"><b>Question:</b> which base $b$ has $L(b) = 1$, so that $(b^x)' = b^x$ exactly?</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Exponentials and logarithms</div>
+    <div class="widget" data-widget="expbase"></div>
+    <p class="note">Move $x_0$: the ratio $f'(x_0)/f(x_0)$ never changes. Then move $b$ until the green tangent at $0$ has slope $1$. Finally plot $L(b)$ against $b$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Exponentials and logarithms</div>
+    <h2>The number $e$</h2>
+    <div class="box def">
+      <div class="tag">Definition</div>
+      <p>$e$ is the base whose exponential has slope $1$ at $0$: $\ \displaystyle\lim_{h\to0}\frac{e^h-1}{h} = 1$. Then
+      $$(e^x)' = e^x.$$</p>
+    </div>
+    <p class="step">$e \approx 2.71828$. It is the same number as $\lim_{n\to\infty}\left(1+\frac1n\right)^n$ from Session 1. We take this as a fact (Strang &amp; Herman §1.5 and §3.9).</p>
+    <p class="step">The <b>natural logarithm</b> $\ln$ is the inverse of $e^x$: $\ e^{\ln x} = x$ for $x &gt; 0$, $\ \ln(e^x) = x$. Every exponential is a power of $e$: $\ b^x = e^{x\ln b}$.</p>
+    <p class="step"><b>Preview of §05:</b> the chain rule will give $(b^x)' = (e^{x\ln b})' = b^x\ln b$. So $L(b) = \ln b$: $\ L(2) = \ln 2 \approx 0.693$, $\ L(3) = \ln 3 \approx 1.099$. Check them on the previous slide.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Exponentials and logarithms</div>
+    <h2>The derivative of $\ln x$</h2>
+    <div class="box thm">
+      <div class="tag">Theorem</div>
+      <p>$(\ln x)' = \dfrac1x$ for $x &gt; 0$.</p>
+    </div>
+    <p class="step"><b>Proof.</b> Use $\ln a - \ln b = \ln\frac ab$ and $c\ln a = \ln a^c$, then put $t = \frac hx$ (so $t \to 0$ as $h \to 0$):
+    $$\frac{\ln(x+h) - \ln x}{h} = \frac1h\ln\Big(1+\frac hx\Big) = \frac1x\cdot\frac xh\ln\Big(1+\frac hx\Big) = \frac1x\,\ln\big(1+t\big)^{1/t}.$$</p>
+    <p class="step">As $t \to 0$, $(1+t)^{1/t} \to e$ (Session 1's $(1+\frac1n)^n \to e$, now for real $t$: taken as a fact). Since $\ln$ is continuous, the limit is $\frac1x\ln e = \frac1x$. $\ \blacksquare$</p>
+    <p class="step"><b>Other bases.</b> $\log_b x = \frac{\ln x}{\ln b}$, so $(\log_b x)' = \frac{1}{x\ln b}$. For algorithms: $(\log_2 n)' = \frac{1}{n\ln 2}$, so $\log_2 n$ keeps growing, but more and more slowly.</p>
+    <p class="step note">Do not mix them up: $(e^x)' = e^x$ (exponential), $(x^e)' = e\,x^{e-1}$ (power rule), $(e^e)' = 0$ (a constant).</p>
+  </div>
+</section>
+
+<!-- ================================================================ 04 TRIG -->
+<section class="slide" id="trig">
+  <div class="col">
+    <div class="eyebrow">04 · Trigonometric functions</div>
+    <div class="widget" data-widget="sinnudge"></div>
+    <p class="note">Predict before you move θ: how fast does $\sin\theta$ change at $\theta = 0$? At $\theta = \frac\pi2$? At $\theta = \pi$? Then shrink $\Delta\theta$ and compare the first row of the table with $\cos\theta$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Trigonometric functions</div>
+    <h2>$(\sin x)' = \cos x$: the algebra</h2>
+    <p class="step">Addition formula: $\sin(x+h) = \sin x\cos h + \cos x\sin h$. So
+    $$\frac{\sin(x+h) - \sin x}{h} = \sin x\cdot\frac{\cos h - 1}{h} + \cos x\cdot\frac{\sin h}{h}.$$</p>
+    <p class="step">Session 2 gave two limits: $\ \dfrac{\sin h}{h} \to 1\ $ and $\ \dfrac{1-\cos h}{h^2} \to \dfrac12$. Hence
+    $$\frac{\cos h - 1}{h} = -h\cdot\frac{1-\cos h}{h^2} \;\to\; 0\cdot\frac12 = 0.$$</p>
+    <p class="step">The limit is $\sin x\cdot 0 + \cos x\cdot 1 = \cos x$. $\ \blacksquare\ $ The same way, with $\cos(x+h) = \cos x\cos h - \sin x\sin h$:
+    $$(\cos x)' = -\sin x.$$</p>
+    <p class="step note">This needs <b>radians</b>: in degrees $\frac{\sin h}{h} \to \frac{\pi}{180}$, and every trigonometric derivative would carry that factor.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Trigonometric functions</div>
+    <h2>Tangent and the other four</h2>
+    <p class="step">Quotient rule:
+    $$(\tan x)' = \left(\frac{\sin x}{\cos x}\right)' = \frac{\cos x\cdot\cos x - \sin x\cdot(-\sin x)}{\cos^2 x} = \frac{1}{\cos^2 x} = \sec^2 x = 1 + \tan^2 x.$$</p>
+    <table class="rules step">
+      <tr><td>$f(x)$</td><td>$\sin x$</td><td>$\cos x$</td><td>$\tan x$</td><td>$\cot x$</td><td>$\sec x = \frac{1}{\cos x}$</td><td>$\csc x = \frac{1}{\sin x}$</td></tr>
+      <tr><td>$f'(x)$</td><td>$\cos x$</td><td>$-\sin x$</td><td>$\sec^2 x$</td><td>$-\csc^2 x$</td><td>$\sec x\tan x$</td><td>$-\csc x\cot x$</td></tr>
+    </table>
+    <p class="step">Pattern: the “co-” functions get a minus sign. Proofs of the last three are Sheet 5, Question 9(d), with the quotient rule.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Trigonometric functions</div>
+    <h2>Activity C: exp, log, trig</h2>
+    <div class="box act">
+      <div class="tag">Activity C · pairs · 6 min</div>
+      <p>Sheet 5, Question 5. Name the rule before you write anything.</p>
+      <ol class="problems">
+        <li>$x\sin x$</li>
+        <li>$\sin x\cos x$</li>
+        <li>$e^x\cos x$</li>
+        <li>$x^2\ln x$</li>
+        <li>$\dfrac{\sin x}{x}$</li>
+        <li>The tangent line to $y = \sin x$ at $x = \pi$.</li>
+      </ol>
+      <p>Fast pairs: derive $(\sec x)' = \sec x\tan x$.</p>
+      <div data-widget="timer" data-min="6" data-label="Activity C"></div>
+    </div>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$\sin x + x\cos x$.</li>
+        <li>$\cos^2 x - \sin^2 x\ (= \cos 2x)$.</li>
+        <li>$e^x(\cos x - \sin x)$.</li>
+        <li>$2x\ln x + x$.</li>
+        <li>$\frac{x\cos x - \sin x}{x^2}$.</li>
+        <li>$f(\pi) = 0$, $f'(\pi) = \cos\pi = -1$: $y = -(x - \pi) = \pi - x$.</li>
+      </ol>
+      <p>Fast pairs: $\left(\frac{1}{\cos x}\right)' = \frac{0 - 1\cdot(-\sin x)}{\cos^2 x} = \frac{1}{\cos x}\cdot\frac{\sin x}{\cos x}$.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 05 CHAIN RULE -->
+<section class="slide" id="chain">
+  <div class="col">
+    <div class="eyebrow">05 · The chain rule</div>
+    <h2>What the rules so far cannot do</h2>
+    <p>$\sin(x^2)$, $\ (x^2+1)^{10}$, $\ e^{-x^2}$, $\ \sqrt{1+\cos x}$ are not sums, products or quotients of blocks. They are <b>compositions</b> $y = f\big(g(x)\big)$: an <b>inner</b> function $u = g(x)$ fed into an <b>outer</b> function $y = f(u)$.</p>
+    <p class="step"><b>Your turn, out loud:</b> inner and outer for each function in the table.</p>
+    <table class="rules step">
+      <tr><td>function</td><td>$\sin(x^2)$</td><td>$(\sin x)^2$</td><td>$e^{-x^2}$</td><td>$\sqrt{1+\cos x}$</td><td>$\ln(\ln x)$</td><td>$(x^2+1)^{10}$</td></tr>
+      <tr><td>inner $u$</td><td>$x^2$</td><td>$\sin x$</td><td>$-x^2$</td><td>$1+\cos x$</td><td>$\ln x$</td><td>$x^2+1$</td></tr>
+      <tr><td>outer</td><td>$\sin u$</td><td>$u^2$</td><td>$e^u$</td><td>$\sqrt u$</td><td>$\ln u$</td><td>$u^{10}$</td></tr>
+    </table>
+    <p class="step note">$\sin(x^2)$ and $(\sin x)^2 = \sin^2 x$ are different functions; $\sin x^2$ usually means $\sin(x^2)$. Write brackets.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The chain rule</div>
+    <div class="widget" data-widget="chainlines"></div>
+    <p class="note">Start with the two straight lines: every interval is stretched by $2$, then by $3$, so by $6$ in total. Then $\sin(x^2)$: the stretch factors change with $x$, but they still multiply.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The chain rule</div>
+    <h2>The chain rule</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · Chain rule</div>
+      <p>If $g$ is differentiable at $x$ and $f$ is differentiable at $g(x)$, then
+      $$\big(f(g(x))\big)' = f'\big(g(x)\big)\cdot g'(x),\qquad\text{in Leibniz notation}\qquad \frac{dy}{dx} = \frac{dy}{du}\cdot\frac{du}{dx}.$$</p>
+    </div>
+    <p class="step"><b>Gears.</b> If $u$ turns $2$ times as fast as $x$, and $y$ turns $3$ times as fast as $u$, then $y$ turns $2\cdot3 = 6$ times as fast as $x$. Rates of change multiply along a chain.</p>
+    <p class="step"><b>Why (sketch).</b> With $\Delta u = g(x+h) - g(x)$ and $\Delta y = f(u + \Delta u) - f(u)$:
+    $$\frac{\Delta y}{h} = \frac{\Delta y}{\Delta u}\cdot\frac{\Delta u}{h}.$$
+    As $h \to 0$, $\Delta u \to 0$ ($g$ is continuous), so the first factor tends to $f'(u)$ and the second to $g'(x)$.</p>
+    <p class="step note">The gap: $\Delta u$ may be $0$ for some small $h$ (for instance if $g$ is constant near $x$), and then we divided by $0$. The full proof avoids the division (Strang &amp; Herman §3.6, Spivak ch. 10); it is not examinable. And $\frac{dy}{du}\cdot\frac{du}{dx}$ is not a cancellation of fractions; the notation is only designed to look like one.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The chain rule</div>
+    <h2>Outside, then inside</h2>
+    <div class="box">
+      <div class="tag">Recipe</div>
+      <p>Differentiate the outer function and leave the inner one untouched inside it; then multiply by the derivative of the inner function.</p>
+    </div>
+    <ul>
+      <li class="step">$\big(\sin(x^2)\big)' = \cos(x^2)\cdot 2x$</li>
+      <li class="step">$\big((x^2+1)^{10}\big)' = 10\,(x^2+1)^9\cdot 2x = 20x\,(x^2+1)^9$</li>
+      <li class="step">$\big(e^{-x^2}\big)' = e^{-x^2}\cdot(-2x)$</li>
+      <li class="step">$\big(\sqrt{1+\cos x}\big)' = \dfrac{1}{2\sqrt{1+\cos x}}\cdot(-\sin x)$</li>
+      <li class="step">Chains of chains, one layer at a time (an onion): $\big(\sin^3(2x)\big)' = 3\sin^2(2x)\cdot\cos(2x)\cdot 2 = 6\sin^2(2x)\cos(2x)$.</li>
+    </ul>
+    <p class="step note">The most common error in exams is to forget the last factor, the derivative of the inner function.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The chain rule</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Peer instruction: spot the slip",
+ "questions": [
+  {"q": "$\\dfrac{d}{dx}\\sin(x^2) =$", "options": ["$\\cos(x^2)$", "$\\cos(2x)$", "$2x\\cos(x^2)$", "$2x\\cos(2x)$"], "answer": 2,
+   "why": "Outer $\\sin$ gives $\\cos(x^2)$, with the inside left alone; times the inner derivative $2x$."},
+  {"q": "$\\dfrac{d}{dx}e^{3x} =$", "options": ["$e^{3x}$", "$3e^{3x}$", "$3x\\,e^{3x-1}$", "$e^{3}$"], "answer": 1,
+   "why": "$e^u$ with $u = 3x$: $e^{3x}\\cdot 3$. The option $3x\\,e^{3x-1}$ applies the power rule to an exponential."},
+  {"q": "$\\dfrac{d}{dx}2^x =$", "options": ["$x\\,2^{x-1}$", "$2^x$", "$2^x\\ln 2$", "$\\dfrac{2^x}{\\ln 2}$"], "answer": 2,
+   "why": "$2^x = e^{x\\ln 2}$, so the derivative is $e^{x\\ln 2}\\cdot\\ln 2$. The power rule needs a variable base and a constant exponent; here it is the other way round."},
+  {"q": "$\\dfrac{d}{dx}\\ln(\\cos x) =$", "options": ["$\\dfrac{1}{\\cos x}$", "$-\\tan x$", "$-\\dfrac{1}{\\sin x}$", "$-\\ln(\\sin x)$"], "answer": 1,
+   "why": "$\\frac{1}{\\cos x}\\cdot(-\\sin x) = -\\tan x$."}
+ ]}
+</script>
+    </div>
+    <p class="note">One question at a time: vote by hands, 30 seconds with a neighbour, revote, click.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The chain rule</div>
+    <h2>Two payoffs</h2>
+    <p class="step"><b>Every exponential.</b> $b^x = e^{x\ln b}$, an exponential of the inner function $x\ln b$, so
+    $$(b^x)' = e^{x\ln b}\cdot\ln b = b^x\ln b.$$
+    The mystery slope $L(b)$ of §03 is $\ln b$: that was the curve on the widget.</p>
+    <p class="step"><b>Every power.</b> For $x &gt; 0$, $x^r = e^{r\ln x}$, so
+    $$(x^r)' = e^{r\ln x}\cdot\frac rx = x^r\cdot\frac rx = r\,x^{r-1}.$$
+    The power rule for every real exponent. $\ \blacksquare$</p>
+    <p class="step"><b>For CS.</b> $(e^{kx})' = k\,e^{kx}$: the growth rate is proportional to the size, with rate constant $k$. The sigmoid $\sigma(x) = \frac{1}{1+e^{-x}}$ of Session 3 (a neural-network activation) satisfies $\sigma' = \sigma(1-\sigma)$: homework, Question 11.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · The chain rule</div>
+    <h2>Activity D: chain relay</h2>
+    <div class="box act">
+      <div class="tag">Activity D · groups of 3 · 8 min</div>
+      <p>Sheet 5, Question 6. Relay: member 1 names inner and outer, member 2 differentiates, member 3 simplifies and checks with the checker in §07 (on a phone). Rotate after each item.</p>
+      <ol class="problems">
+        <li>$(3x^2-1)^5$</li>
+        <li>$\sqrt{x^2+9}$</li>
+        <li>$\cos(5x+1)$</li>
+        <li>$e^{\sin x}$</li>
+        <li>$\ln(x^2+1)$</li>
+        <li>$\tan(x^3)$</li>
+        <li>$x\,e^{-2x}$</li>
+        <li>$\sin^2(3x)$</li>
+      </ol>
+      <div data-widget="timer" data-min="8" data-label="Activity D"></div>
+    </div>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$5(3x^2-1)^4\cdot 6x = 30x(3x^2-1)^4$.</li>
+        <li>$\frac{2x}{2\sqrt{x^2+9}} = \frac{x}{\sqrt{x^2+9}}$.</li>
+        <li>$-5\sin(5x+1)$.</li>
+        <li>$\cos x\,e^{\sin x}$.</li>
+        <li>$\frac{2x}{x^2+1}$.</li>
+        <li>$3x^2\sec^2(x^3)$.</li>
+        <li>$e^{-2x} - 2x\,e^{-2x} = (1-2x)\,e^{-2x}$ (product, then chain).</li>
+        <li>$2\sin(3x)\cdot\cos(3x)\cdot 3 = 6\sin(3x)\cos(3x)$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 06 RULES AS CODE -->
+<section class="slide" id="code">
+  <div class="col">
+    <div class="eyebrow">06 · The rules as code</div>
+    <h2>The rules are an algorithm</h2>
+    <p class="step"><b>A formula is a tree.</b> The leaves are $x$ and constants; the inner nodes are $+$, $\times$, $\div$, powers, $\sin$, $\exp$, … This is how a parser in a compiler, or a calculator app, stores $x^2\sin x$.</p>
+    <p class="step"><b>Each rule is local.</b> The pair (value, derivative) of a node is computed from the pairs of its children:
+    $$\times:\ (u, u'),\,(w, w') \mapsto (uw,\ u'w + uw'),\qquad \sin:\ (u, u') \mapsto (\sin u,\ \cos u\cdot u').$$</p>
+    <p class="step"><b>Evaluate from the leaves up</b>, carrying pairs, starting from $(x, 1)$ for the input: the result is $\big(f(x), f'(x)\big)$, <b>exact</b>, with no limit and no small $h$ (compare the floating-point trouble of Session 4).</p>
+    <p class="step note">This is <b>forward-mode automatic differentiation</b>. Training a neural network uses the same chain rule run from the root down (“reverse mode”, or backpropagation).</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">06 · The rules as code</div>
+    <div class="widget" data-widget="autodiff" data-exprs="x^2 sin(x)|sin(x^2)|(x^2+1)^3|e^x/x|ln(x^2+1)|x e^(-x^2)" data-x="1"></div>
+    <p class="note">Press Next and say the rule before it appears. Then type your own expression (“your own…”) and compare the result with your hand computation.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">06 · The rules as code</div>
+    <h2>Dual numbers in twelve lines of Python</h2>
+<pre class="code"><span class="k">import</span> math
+
+<span class="k">class</span> Dual:
+    <span class="k">def</span> __init__(self, v, d=0.0):
+        self.v, self.d = v, d            <span class="c"># value, derivative</span>
+    <span class="k">def</span> __add__(self, o):                <span class="c"># sum rule</span>
+        <span class="k">return</span> Dual(self.v + o.v, self.d + o.d)
+    <span class="k">def</span> __mul__(self, o):                <span class="c"># product rule: TODO 1</span>
+        ...
+
+<span class="k">def</span> sin(u):                           <span class="c"># chain rule</span>
+    <span class="k">return</span> Dual(math.sin(u.v), math.cos(u.v) * u.d)
+
+f = <span class="k">lambda</span> x: x * sin(x)
+f(Dual(0.7, 1.0))        <span class="c"># seed dx/dx = 1  →  Dual(v=f(0.7), d=f'(0.7))</span></pre>
+    <p class="step">Python never takes a limit here. The derivative travels with the value, and every operator applies one of today's rules. Writing <code>__mul__</code> correctly <em>is</em> knowing the product rule.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">06 · The rules as code</div>
+    <h2>Activity E: code lab</h2>
+    <div class="box act">
+      <div class="tag">Activity E · pairs, one laptop · 15 min</div>
+      <ol>
+        <li>Download <a href="derivlab.py" download><b>derivlab.py</b></a>. Open it in your editor, or upload it to Google Colab and run <code>!python derivlab.py</code>.</li>
+        <li>Fill in TODO 1–3 (product, quotient, power rule). Run the file: the tests print PASS or “not done yet”.</li>
+        <li>Fill in TODO 4–6 (<code>cos</code>, <code>exp</code>, <code>log</code>): the chain rule, modelled on <code>sin</code>.</li>
+        <li>Fast pairs: <code>plot(f, a, b, x0)</code> for your own $f$ (needs matplotlib) shows $f$, $f'$ and the tangent at $x_0$. Add a slider that moves $x_0$.</li>
+      </ol>
+      <p><b>No laptop?</b> Sheet 5, Question 7 on paper: fill in the (value, derivative) table for $x^2\sin x$ at $x = 1$, then check it on the previous widget.</p>
+      <div data-widget="timer" data-min="15" data-label="Activity E"></div>
+    </div>
+    <p class="note">The homework bonus is this file: finish it and compute $g'(0.5)$ for $g(x) = \frac{\sin(x^2)\,e^x}{1+x^2}$.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 07 WORKSHOP -->
+<section class="slide" id="workshop">
+  <div class="col">
+    <div class="eyebrow">07 · Workshop</div>
+    <h2>Workshop: by hand first, then check</h2>
+    <p>Sheet 5, Questions 8–9, in groups at the boards. For every derivative: decide the rule, compute by hand, then type it here. The checker computes $f'$ with today's rules (§06) and never shows you the formula, only whether yours agrees.</p>
+    <div class="widget" data-widget="derivcheck" data-f="(x^2+1) e^x" data-lo="-3" data-hi="2"></div>
+  </div>
+</section>
+
+<!-- ================================================================ 08 WRAP-UP -->
+<section class="slide" id="wrap">
+  <div class="col">
+    <div class="eyebrow">08 · Wrap-up</div>
+    <h2>Today's rules on one slide</h2>
+    <table class="rules">
+      <tr><td>linearity</td><td>$(cf + g)' = cf' + g'$</td><td class="k">power</td><td>$(x^r)' = r\,x^{r-1}$</td></tr>
+      <tr><td>product</td><td>$(fg)' = f'g + fg'$</td><td class="k">exponential</td><td>$(e^x)' = e^x,\quad (b^x)' = b^x\ln b$</td></tr>
+      <tr><td>quotient</td><td>$\left(\dfrac fg\right)' = \dfrac{f'g - fg'}{g^2}$</td><td class="k">logarithm</td><td>$(\ln x)' = \dfrac1x,\quad (\log_b x)' = \dfrac{1}{x\ln b}$</td></tr>
+      <tr><td>chain</td><td>$\big(f(g(x))\big)' = f'\big(g(x)\big)\,g'(x)$</td><td class="k">trigonometric</td><td>$(\sin x)' = \cos x,\quad (\cos x)' = -\sin x$<br>$(\tan x)' = \sec^2 x$</td></tr>
+    </table>
+    <div data-widget="vote" data-key="prodrule" data-revisit="true" data-options="Yes, always|No, not in general|Never, for any f and g|Not sure">
+      Is $(f\cdot g)' = f'\cdot g'$?
+    </div>
+    <details><summary>Solution</summary>
+      <p><b>No, not in general:</b> $(x\cdot x)' = 2x$, but $1\cdot 1 = 1$. “Never” is also wrong: by luck it can hold. For $f = g = e^{2x}$: $(fg)' = (e^{4x})' = 4e^{4x}$ and $f'g' = 2e^{2x}\cdot2e^{2x} = 4e^{4x}$. The correct rule is $(fg)' = f'g + fg'$.</p>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">08 · Wrap-up</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Exit ticket",
+ "questions": [
+  {"q": "$(x^3 e^x)' =$", "options": ["$3x^2 e^x$", "$x^2 e^x(x+3)$", "$3x^2 e^{x-1}$", "$x^3 e^x$"], "answer": 1,
+   "why": "Product rule: $3x^2 e^x + x^3 e^x = x^2 e^x (3 + x)$."},
+  {"q": "For $f(x) = \\dfrac{1}{1+x^2}$, $f'(1) =$", "options": ["$-\\frac12$", "$\\frac12$", "$\\frac{1}{2x}$", "$-1$"], "answer": 0,
+   "why": "$f'(x) = -\\frac{2x}{(1+x^2)^2}$, so $f'(1) = -\\frac{2}{4} = -\\frac12$."},
+  {"q": "$\\dfrac{d}{dx}\\cos(3x^2) =$", "options": ["$-6x\\sin(3x^2)$", "$-\\sin(6x)$", "$6x\\sin(3x^2)$", "$-\\sin(3x^2)$"], "answer": 0,
+   "why": "Outer $\\cos$ gives $-\\sin(3x^2)$, times the inner derivative $6x$."},
+  {"q": "The tangent line to $y = e^{2x}$ at $x = 0$ is…", "options": ["$y = 1 + 2x$", "$y = 1 + x$", "$y = 2x$", "$y = 2x\\,e^{2x}$"], "answer": 0,
+   "why": "$f(0) = 1$ and $f'(x) = 2e^{2x}$, so $f'(0) = 2$: $y = 1 + 2x$."}
+ ]}
+</script>
+    </div>
+    <p class="note">Homework: Sheet 5, Part C, three questions, due <b>Sunday 6 December, 23:59</b>. Bonus: finish <a href="derivlab.py" download>derivlab.py</a>.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 09 PRACTICE -->
+<section class="slide" id="practice">
+  <div class="col">
+    <div class="eyebrow">09 · Practice</div>
+    <h2>Extra practice</h2>
+    <p>Graded work is on <b>Exercise Sheet 5</b>, Part C. The problems below are extra practice; check your answers with the checker in §07.</p>
+    <ol class="problems">
+      <li>$\dfrac{x^2-1}{x^2+1}$</li>
+      <li>$x^2 e^{-x}$</li>
+      <li>$\ln(\sin x)$</li>
+      <li>$\sqrt x\,\sin x$</li>
+      <li>$e^{x^2}\cos x$</li>
+      <li>Find every $x$ where the tangent to $y = x + 2\sin x$ is horizontal.</li>
+      <li>Show that $y = A\,e^{kx}$ satisfies $y' = k\,y$ for all constants $A$ and $k$. (Session 11: this is a differential equation.)</li>
+    </ol>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$\frac{2x(x^2+1) - (x^2-1)2x}{(x^2+1)^2} = \frac{4x}{(x^2+1)^2}$.</li>
+        <li>$2x\,e^{-x} - x^2 e^{-x} = x(2-x)\,e^{-x}$.</li>
+        <li>$\frac{\cos x}{\sin x} = \cot x$.</li>
+        <li>$\frac{\sin x}{2\sqrt x} + \sqrt x\cos x$.</li>
+        <li>$e^{x^2}(2x\cos x - \sin x)$.</li>
+        <li>$1 + 2\cos x = 0$: $\cos x = -\frac12$, $x = \pm\frac{2\pi}{3} + 2k\pi$.</li>
+        <li>$y' = A\,e^{kx}\cdot k = k\,y$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">09 · Practice</div>
+    <h2>Find the flaw</h2>
+    <div class="box ai">
+      <div class="tag">AI-style proof</div>
+      <p><em>Claim: $(e^{2x})' = e^{2x}$. Proof: we know $(e^x)' = e^x$, and $e^{2x}$ is again an exponential function of $x$, so it is also its own derivative. Check: $e^{2x} = e^x\cdot e^x$, and the derivative of each factor is itself, so the derivative is $e^x\cdot e^x = e^{2x}$.</em></p>
+      <p>(a) Compute $(e^{2x})'$ with the chain rule. (b) Compute it again with the product rule applied to $e^x\cdot e^x$. Do (a) and (b) agree? (c) Name the two mistakes in the “proof”. (d) For which base $b$ is $b^x$ its own derivative?</p>
+    </div>
+    <details><summary>Answers</summary>
+      <p>(a) $2e^{2x}$. (b) $e^x e^x + e^x e^x = 2e^{2x}$: they agree. (c) “Also its own derivative” ignores the inner derivative $2$ (chain rule); “$e^x\cdot e^x$” uses $(fg)' = f'g'$. (d) $(b^x)' = b^x\ln b = b^x$ requires $\ln b = 1$: only $b = e$.</p>
+    </details>
+    <footer>
+      <p><b>Further reading.</b> OpenStax, Strang &amp; Herman, <em>Calculus Volume 1</em>, §3.3 (differentiation rules), §3.5 (derivatives of trigonometric functions), §3.6 (the chain rule) and §3.9 (derivatives of exponential and logarithmic functions) (free). Stewart, <em>Calculus: Early Transcendentals</em>, §3.1–3.4 and §3.6. 3Blue1Brown, <em>Essence of Calculus</em>: “Derivative formulas through geometry” and “Visualizing the chain rule and product rule”. Baydin et al., <em>Automatic differentiation in machine learning: a survey</em> (JMLR, 2018), for §06.</p>
+      <p>Math105 Calculus 1 · Harbour.Space University · Andrea Serio · 2026</p>
+    </footer>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
