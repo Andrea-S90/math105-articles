@@ -7,7 +7,14 @@
  * stepper, predict, vote, newton, zeno (scrollytelling); for functions:
  * fplot, approach, epsdelta, unitcircle, growth, squeeze (data-mode="fun"),
  * contcheck, bisect, evt (continuity, IVT and EVT); for derivatives:
- * secant, slopetrace, zoomlin, numdiff; timer (countdown for activities).
+ * secant, slopetrace, zoomlin, numdiff; timer (countdown for activities);
+ * for differentiation rules: prodrect, chainlines, expbase, sinnudge,
+ * derivcheck, autodiff (expression parser + dual-number differentiation).
+ *
+ * Step-by-step reveal (projector mode only): elements with class="step"
+ * inside a slide stay hidden until the next n / → / PageDown, in document
+ * order, like \pause in Beamer. p / ← hides them again in reverse order;
+ * Shift+→ jumps to the next slide, skipping the steps; a reveals them all.
  */
 (() => {
   'use strict';
@@ -1771,6 +1778,767 @@
     show();
   }
 
+  // ============================================================ Session 5
+  // Differentiation rules. Expressions (typed by students or listed in data
+  // attributes) are parsed into a tree; forward-mode automatic
+  // differentiation then carries a pair (value, derivative) through the tree,
+  // combining pairs with the sum, product, quotient and chain rules.
+  const FN = {
+    sin:  { f: Math.sin, d: Math.cos, tex: '\\sin', ut: '\\sin u', dt: '\\cos u' },
+    cos:  { f: Math.cos, d: (u) => -Math.sin(u), tex: '\\cos', ut: '\\cos u', dt: '-\\sin u' },
+    tan:  { f: Math.tan, d: (u) => 1 / Math.cos(u) ** 2, tex: '\\tan', ut: '\\tan u', dt: '\\sec^2 u' },
+    sec:  { f: (u) => 1 / Math.cos(u), d: (u) => Math.sin(u) / Math.cos(u) ** 2, tex: '\\sec', ut: '\\sec u', dt: '\\sec u\\tan u' },
+    csc:  { f: (u) => 1 / Math.sin(u), d: (u) => -Math.cos(u) / Math.sin(u) ** 2, tex: '\\csc', ut: '\\csc u', dt: '-\\csc u\\cot u' },
+    cot:  { f: (u) => Math.cos(u) / Math.sin(u), d: (u) => -1 / Math.sin(u) ** 2, tex: '\\cot', ut: '\\cot u', dt: '-\\csc^2 u' },
+    exp:  { f: Math.exp, d: Math.exp, tex: '\\exp', ut: 'e^u', dt: 'e^u' },
+    ln:   { f: Math.log, d: (u) => 1 / u, tex: '\\ln', ut: '\\ln u', dt: '\\tfrac{1}{u}' },
+    sqrt: { f: Math.sqrt, d: (u) => 0.5 / Math.sqrt(u), tex: '\\sqrt', ut: '\\sqrt u', dt: '\\tfrac{1}{2\\sqrt u}' },
+    abs:  { f: Math.abs, d: (u) => (u === 0 ? NaN : Math.sign(u)), tex: '', ut: '|u|', dt: '\\operatorname{sgn} u' },
+  };
+  const NAMES = [...Object.keys(FN), 'log', 'pi', 'x', 'e'].sort((a, b) => b.length - a.length);
+
+  function tokenize(src) {
+    const str = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/π/g, 'pi').replace(/\*\*/g, '^');
+    const out = [];
+    let i = 0;
+    while (i < str.length) {
+      const c = str[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (/[0-9.]/.test(c)) {
+        const m = /^(\d+\.?\d*|\.\d+)/.exec(str.slice(i));
+        if (!m) throw new Error(`Cannot read the number at “${str.slice(i, i + 6)}”.`);
+        out.push({ t: 'num', v: parseFloat(m[1]) });
+        i += m[1].length;
+        continue;
+      }
+      if (/[A-Za-z]/.test(c)) {
+        const word = /^[A-Za-z]+/.exec(str.slice(i))[0];
+        let j = 0;
+        while (j < word.length) {
+          const name = NAMES.find((n) => word.startsWith(n, j));
+          if (!name) throw new Error(`Unknown name “${word.slice(j)}”. Use x, e, pi and ${Object.keys(FN).join(', ')}.`);
+          out.push({ t: 'name', v: name });
+          j += name.length;
+        }
+        i += word.length;
+        continue;
+      }
+      if ('+-*/^()'.includes(c)) { out.push({ t: c }); i++; continue; }
+      throw new Error(`Unexpected character “${c}”.`);
+    }
+    if (!out.length) throw new Error('Type an expression in x.');
+    return out;
+  }
+
+  // Grammar: expr = term {(+|−) term}; term = unary {(*|/|implicit) unary};
+  // unary = −unary | power; power = atom [^ unary]; atom = number | x | e | pi
+  // | (expr) | fn(expr) | fn power. So 2x sin x = 2·x·sin(x), sin x^2 =
+  // sin(x²), sin(x)^2 = (sin x)², −x^2 = −(x²), e^-x = e^(−x).
+  function parseExpr(src) {
+    const T = tokenize(src);
+    let p = 0;
+    const eat = (t) => (T[p] && T[p].t === t ? (p++, true) : false);
+    const startsAtom = () => T[p] && (T[p].t === 'num' || T[p].t === 'name' || T[p].t === '(');
+    const show = (tk) => (tk.t === 'num' || tk.t === 'name' ? tk.v : tk.t);
+    function expr() {
+      let a = term();
+      for (;;) {
+        if (eat('+')) a = { k: 'bin', op: '+', a, b: term() };
+        else if (eat('-')) a = { k: 'bin', op: '-', a, b: term() };
+        else return a;
+      }
+    }
+    function term() {
+      let a = unary();
+      for (;;) {
+        if (eat('*')) a = { k: 'bin', op: '*', a, b: unary() };
+        else if (eat('/')) a = { k: 'bin', op: '/', a, b: unary() };
+        else if (startsAtom()) a = { k: 'bin', op: '*', a, b: power() };
+        else return a;
+      }
+    }
+    function unary() {
+      if (eat('-')) return { k: 'neg', a: unary() };
+      if (eat('+')) return unary();
+      return power();
+    }
+    function power() {
+      const base = atom();
+      return eat('^') ? { k: 'bin', op: '^', a: base, b: unary() } : base;
+    }
+    function closing(e) {
+      if (!eat(')')) throw new Error('Missing “)”.');
+      return e;
+    }
+    function atom() {
+      const tk = T[p++];
+      if (!tk) throw new Error('The expression ends too early.');
+      if (tk.t === 'num') return { k: 'num', v: tk.v };
+      if (tk.t === '(') return closing(expr());
+      if (tk.t !== 'name') throw new Error(`Unexpected “${show(tk)}”.`);
+      if (tk.v === 'x') return { k: 'x' };
+      if (tk.v === 'pi') return { k: 'const', name: 'pi', v: Math.PI };
+      if (tk.v === 'e') return { k: 'const', name: 'e', v: Math.E };
+      const name = tk.v === 'log' ? 'ln' : tk.v;
+      if (eat('(')) return { k: 'fn', name, a: closing(expr()) };
+      return { k: 'fn', name, a: power() };
+    }
+    const tree = expr();
+    if (p < T.length) throw new Error(`Unexpected “${show(T[p])}”.`);
+    return tree;
+  }
+
+  const hasX = (n) => n.k === 'x' || (!!n.a && hasX(n.a)) || (!!n.b && hasX(n.b));
+
+  // [value, derivative] at x: forward-mode automatic differentiation
+  function dual(n, x) {
+    switch (n.k) {
+      case 'num': case 'const': return [n.v, 0];
+      case 'x': return [x, 1];
+      case 'neg': { const [u, du] = dual(n.a, x); return [-u, -du]; }
+      case 'fn': { const [u, du] = dual(n.a, x); const F = FN[n.name]; return [F.f(u), du === 0 ? 0 : F.d(u) * du]; }
+      default: {
+        const [u, du] = dual(n.a, x);
+        const [w, dw] = dual(n.b, x);
+        switch (n.op) {
+          case '+': return [u + w, du + dw];
+          case '-': return [u - w, du - dw];
+          case '*': return [u * w, du * w + u * dw];
+          case '/': return [u / w, (du * w - u * dw) / (w * w)];
+          default: {
+            const v = Math.pow(u, w);
+            if (!hasX(n.b)) return [v, du === 0 ? 0 : w * Math.pow(u, w - 1) * du];
+            if (!hasX(n.a)) return [v, v * Math.log(u) * dw];
+            return [v, v * (dw * Math.log(u) + (w * du) / u)];
+          }
+        }
+      }
+    }
+  }
+
+  const isSum = (c) => c.k === 'bin' && (c.op === '+' || c.op === '-');
+  const numTex = (v) => (Number.isInteger(v) ? String(v) : String(+v.toPrecision(6)));
+  function toTex(n) {
+    const par = (c) => `\\left(${toTex(c)}\\right)`;
+    switch (n.k) {
+      case 'num': return numTex(n.v);
+      case 'const': return n.name === 'pi' ? '\\pi' : 'e';
+      case 'x': return 'x';
+      case 'neg': return '-' + (isSum(n.a) ? par(n.a) : toTex(n.a));
+      case 'fn': {
+        if (n.name === 'sqrt') return `\\sqrt{${toTex(n.a)}}`;
+        if (n.name === 'abs') return `\\left|${toTex(n.a)}\\right|`;
+        if (n.name === 'exp') return `e^{${toTex(n.a)}}`;
+        const simple = n.a.k === 'x' || n.a.k === 'const' || (n.a.k === 'num' && n.a.v >= 0);
+        return FN[n.name].tex + (simple ? ' ' + toTex(n.a) : par(n.a));
+      }
+      default: break;
+    }
+    const { op, a, b } = n;
+    if (op === '+') return `${toTex(a)} + ${toTex(b)}`;
+    if (op === '-') return `${toTex(a)} - ${isSum(b) || b.k === 'neg' ? par(b) : toTex(b)}`;
+    if (op === '/') return `\\frac{${toTex(a)}}{${toTex(b)}}`;
+    if (op === '^') {
+      const atomic = a.k === 'x' || a.k === 'const' || (a.k === 'num' && a.v >= 0);
+      return `${atomic ? toTex(a) : par(a)}^{${toTex(b)}}`;
+    }
+    const L = isSum(a) ? par(a) : toTex(a);
+    const R = isSum(b) || b.k === 'neg' ? par(b) : toTex(b);
+    // juxtapose (2x, x^2 sin x) unless the right factor starts with a digit
+    const startsNum = (c) => c.k === 'num' || (c.k === 'bin' && c.op !== '/' && !isSum(c) && startsNum(c.a));
+    return startsNum(b) && !(b.k === 'bin' && isSum(b)) ? `${L} \\cdot ${R}` : `${L} ${R}`;
+  }
+
+  const nf = (v) => (isFinite(v) ? String(+v.toPrecision(4)) : String(v));
+  const nfp = (v) => (v < 0 ? `(${nf(v)})` : nf(v));
+
+  // ------------------------------------------------------------ prodrect
+  // Product rule as an area: a rectangle f(x) by g(x) grows by two strips
+  // and a corner when x grows by Δx.
+  const PROD = {
+    sq:   { label: 'x · x (a square: x²)', f: (x) => x, g: (x) => x, fp: () => 1, gp: () => 1,
+      ft: 'f(x) = x', gt: 'g(x) = x', xr: [0.5, 2], x0: 1.2 },
+    cube: { label: 'x · x² (that is x³)', f: (x) => x, g: (x) => x * x, fp: () => 1, gp: (x) => 2 * x,
+      ft: 'f(x) = x', gt: 'g(x) = x^2', xr: [0.5, 1.5], x0: 1.1 },
+    gen:  { label: '(1 + x) · (1.5 + sin x)', f: (x) => 1 + x, g: (x) => 1.5 + Math.sin(x), fp: () => 1, gp: Math.cos,
+      ft: 'f(x) = 1 + x', gt: 'g(x) = 1.5 + \\sin x', xr: [0.2, 1.1], x0: 0.6 },
+  };
+  function prodrect(root) {
+    const keys = (root.dataset.funs || 'sq,cube,gen').split(',');
+    const sel = h('select', { 'aria-label': 'Choose f and g' }, ...keys.map((k) => h('option', { value: k, text: PROD[k].label })));
+    const xS = slider('x', { min: 0, max: 1, step: 0.01 }, update);
+    const dS = slider('shrink Δx', { min: 0, max: 100, value: 0 }, update);
+    const formula = h('div', { class: 'formula' });
+    const fig = h('div');
+    const tbody = h('tbody');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'The product rule as an area' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, xS.wrap, dS.wrap), formula, fig,
+      h('div', { class: 'tablewrap' }, h('table', { class: 'vals' },
+        h('thead', null, h('tr', null, ...['piece', 'area', 'area / Δx', 'as Δx → 0'].map((t) => h('th', { text: t })))), tbody)),
+      readout);
+    const W = 640;
+    const H = 330;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot', role: 'img',
+      'aria-label': 'Rectangle with sides f(x) and g(x), and the strips added when x grows' }, fig);
+    sel.addEventListener('change', reset);
+
+    function reset() {
+      const P = PROD[sel.value];
+      xS.input.min = P.xr[0];
+      xS.input.max = P.xr[1];
+      xS.input.step = (P.xr[1] - P.xr[0]) / 200;
+      xS.input.value = P.x0;
+      dS.input.value = 0;
+      update();
+    }
+
+    function update() {
+      const P = PROD[sel.value];
+      const x = +xS.input.value;
+      const dx = 0.5 * Math.pow(10, -(+dS.input.value) / 40);
+      xS.out.textContent = fmt(x);
+      dS.out.textContent = 'Δx = ' + fmt(+dx.toPrecision(3));
+      const f = P.f(x);
+      const g = P.g(x);
+      const df = P.f(x + dx) - f;
+      const dg = P.g(x + dx) - g;
+      tex(formula, `${P.ft},\\qquad ${P.gt}`, true);
+
+      const fMax = P.f(P.xr[1] + 0.5);
+      const gMax = P.g(P.xr[1] + 0.5);
+      const S = Math.min((W - 170) / fMax, (H - 70) / gMax);
+      const ox = 70;
+      const oy = H - 34;
+      svg.replaceChildren();
+      const R = (x0, y0, w, hh, cls) => s('rect', { x: ox + S * x0, y: oy - S * (y0 + hh), width: Math.max(0, S * w), height: Math.max(0, S * hh), class: cls }, svg);
+      const T = (txt, X, Y, cls, anchor = 'middle') => {
+        s('text', { x: X, y: Y, class: 'lab ' + (cls || ''), 'text-anchor': anchor }, svg).textContent = txt;
+      };
+      R(0, 0, f, g, 'pr-base');
+      R(f, 0, df, g, 'pr-a');
+      R(0, g, f, dg, 'pr-b');
+      R(f, g, df, dg, 'pr-c');
+      T('f(x)', ox + (S * f) / 2, oy + 22);
+      T('g(x)', ox - 10, oy - (S * g) / 2 + 5, '', 'end');
+      T('f · g', ox + (S * f) / 2, oy - (S * g) / 2 + 5, 'm');
+      if (S * df > 24) T('Δf', ox + S * (f + df / 2), oy + 22, 'a');
+      if (S * dg > 16) T('Δg', ox - 10, oy - S * (g + dg / 2) + 5, 'b', 'end');
+      if (S * df > 64) T('g · Δf', ox + S * (f + df / 2), oy - (S * g) / 2 + 5, 'a');
+      if (S * dg > 22) T('f · Δg', ox + (S * f) / 2, oy - S * (g + dg / 2) + 5, 'b');
+      if (S * df > 64 && S * dg > 22) T('Δf·Δg', ox + S * (f + df / 2), oy - S * (g + dg / 2) + 5, 'c');
+
+      const fp = P.fp(x);
+      const gp = P.gp(x);
+      const sw = (c) => h('span', { class: 'swatch ' + c });
+      const rows = [
+        [sw('a'), 'g · Δf', g * df, `g·f′ = ${fmt(+(g * fp).toPrecision(5))}`],
+        [sw('b'), 'f · Δg', f * dg, `f·g′ = ${fmt(+(f * gp).toPrecision(5))}`],
+        [sw('c'), 'Δf · Δg', df * dg, '0'],
+        [null, 'total Δ(fg)', g * df + f * dg + df * dg, `(fg)′ = ${fmt(+(g * fp + f * gp).toPrecision(5))}`],
+      ];
+      tbody.replaceChildren(...rows.map(([c, name, v, lim]) => h('tr', null,
+        h('td', null, c, name), h('td', { text: fmt(+v.toPrecision(5)) }), h('td', { text: fmt(+(v / dx).toPrecision(5)) }),
+        h('td', { text: lim }))));
+      const share = (100 * df * dg) / (g * df + f * dg + df * dg);
+      readout.className = 'readout' + (+dS.input.value > 70 ? ' good' : '');
+      readout.textContent = `The corner is ${share.toFixed(share < 1 ? 2 : 1)}% of the new area. `
+        + (+dS.input.value > 70
+          ? 'Divided by Δx it still goes to 0: only the two strips survive, so (fg)′ = f′g + fg′.'
+          : 'Shrink Δx: which pieces survive after dividing by Δx?');
+    }
+    reset();
+  }
+
+  // ------------------------------------------------------------ chainlines
+  // Chain rule on three number lines: x → u = g(x) → y = f(u). A small
+  // interval is stretched by g′, then by f′: the stretch factors multiply.
+  const CHAIN = {
+    lin:    { label: 'u = 2x + 1, y = 3u (two straight lines)', g: (x) => 2 * x + 1, gp: () => 2, f: (u) => 3 * u, fp: () => 3,
+      gt: 'u = g(x) = 2x + 1', ft: 'y = f(u) = 3u', xr: [0, 2], ur: [0, 6], yr: [0, 18], x0: 0.8 },
+    sinsq:  { label: 'y = sin(x²)', g: (x) => x * x, gp: (x) => 2 * x, f: Math.sin, fp: Math.cos,
+      gt: 'u = g(x) = x^2', ft: 'y = f(u) = \\sin u', xr: [0, 2], ur: [0, 4], yr: [-1, 1], x0: 1.2 },
+    cube:   { label: 'y = (x² + 1)³', g: (x) => x * x + 1, gp: (x) => 2 * x, f: (u) => u * u * u, fp: (u) => 3 * u * u,
+      gt: 'u = g(x) = x^2 + 1', ft: 'y = f(u) = u^3', xr: [0, 1.5], ur: [0, 3.5], yr: [0, 40], x0: 0.6 },
+    expsin: { label: 'y = e^(sin x)', g: Math.sin, gp: Math.cos, f: Math.exp, fp: Math.exp,
+      gt: 'u = g(x) = \\sin x', ft: 'y = f(u) = e^u', xr: [0, 3.2], ur: [-1, 1], yr: [0, 3], x0: 1 },
+  };
+  function chainlines(root) {
+    const keys = (root.dataset.funs || 'lin,sinsq,cube,expsin').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a composition' }, ...keys.map((k) => h('option', { value: k, text: CHAIN[k].label })));
+    const xS = slider('x', { min: 0, max: 1, step: 0.01 }, update);
+    const dS = slider('shrink Δx', { min: 0, max: 100, value: 0 }, update);
+    const formula = h('div', { class: 'formula' });
+    const fig = h('div');
+    const tbody = h('tbody');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'The chain rule: stretch factors multiply' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, xS.wrap, dS.wrap), formula, fig,
+      h('div', { class: 'tablewrap' }, h('table', { class: 'vals' },
+        h('thead', null, h('tr', null, ...['stretch', 'measured', 'derivative'].map((t) => h('th', { text: t })))), tbody)),
+      readout);
+    const W = 640;
+    const H = 290;
+    const LY = [52, 147, 242];
+    const L = 120;
+    const Rr = 620;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot', role: 'img',
+      'aria-label': 'Three number lines for x, u and y, with a small interval and its images' }, fig);
+    sel.addEventListener('change', reset);
+
+    function reset() {
+      const C = CHAIN[sel.value];
+      xS.input.min = C.xr[0];
+      xS.input.max = C.xr[1] - 0.5;
+      xS.input.step = (C.xr[1] - 0.5 - C.xr[0]) / 200;
+      xS.input.value = C.x0;
+      dS.input.value = 0;
+      update();
+    }
+
+    function update() {
+      const C = CHAIN[sel.value];
+      const x = +xS.input.value;
+      const dx = 0.5 * Math.pow(10, -(+dS.input.value) * 1.4 / 100);
+      xS.out.textContent = fmt(x);
+      dS.out.textContent = 'Δx = ' + fmt(+dx.toPrecision(3));
+      tex(formula, `${C.gt},\\qquad ${C.ft}`, true);
+      const u0 = C.g(x);
+      const u1 = C.g(x + dx);
+      const y0 = C.f(u0);
+      const y1 = C.f(u1);
+      const rngs = [C.xr, C.ur, C.yr];
+      const ends = [[x, x + dx], [u0, u1], [y0, y1]];
+      const M = (v, r) => L + ((v - r[0]) / (r[1] - r[0])) * (Rr - L);
+      svg.replaceChildren();
+      ['x', 'u', 'y'].forEach((nm, i) => {
+        s('line', { x1: L, x2: Rr, y1: LY[i], y2: LY[i], class: 'ch-axis' }, svg);
+        for (const t of ticks(rngs[i][0], rngs[i][1], 6)) {
+          s('line', { x1: M(t, rngs[i]), x2: M(t, rngs[i]), y1: LY[i] - 4, y2: LY[i] + 4, class: 'ch-axis' }, svg);
+          s('text', { x: M(t, rngs[i]), y: LY[i] + 21, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = fmt(t);
+        }
+        s('text', { x: 20, y: LY[i] + 6, class: 'lab big' }, svg).textContent = nm;
+      });
+      for (let i = 0; i < 2; i++) {
+        const [a0, a1] = ends[i].map((v) => M(v, rngs[i]));
+        const [b0, b1] = ends[i + 1].map((v) => M(v, rngs[i + 1]));
+        s('polygon', { points: `${a0},${LY[i]} ${a1},${LY[i]} ${b1},${LY[i + 1]} ${b0},${LY[i + 1]}`, class: 'ch-fun' }, svg);
+        s('line', { x1: a0, y1: LY[i], x2: b0, y2: LY[i + 1], class: 'ch-ray' }, svg);
+      }
+      ['Δx', 'Δu', 'Δy'].forEach((nm, i) => {
+        const [a0, a1] = ends[i].map((v) => M(v, rngs[i]));
+        s('line', { x1: a0, x2: a1, y1: LY[i], y2: LY[i], class: 'ch-seg' }, svg);
+        s('circle', { cx: a0, cy: LY[i], r: 4.5, class: 'ch-start' }, svg);
+        s('circle', { cx: a1, cy: LY[i], r: 4.5, class: 'ch-end' }, svg);
+        s('text', { x: (a0 + a1) / 2, y: LY[i] - 12, 'text-anchor': 'middle', class: 'lab v' }, svg).textContent = nm;
+      });
+      const du = u1 - u0;
+      const dy = y1 - y0;
+      const gp = C.gp(x);
+      const fp = C.fp(u0);
+      const r = (v) => fmt(+v.toPrecision(4));
+      tbody.replaceChildren(
+        h('tr', null, h('td', { text: 'x-line → u-line' }), h('td', { text: `Δu/Δx = ${r(du / dx)}` }), h('td', { text: `g′(x) = ${r(gp)}` })),
+        h('tr', null, h('td', { text: 'u-line → y-line' }), h('td', { text: `Δy/Δu = ${du === 0 ? '—' : r(dy / du)}` }), h('td', { text: `f′(u) = f′(g(x)) = ${r(fp)}` })),
+        h('tr', { class: 'cur' }, h('td', { text: 'x-line → y-line' }), h('td', { text: `Δy/Δx = ${r(dy / dx)}` }), h('td', { text: `f′(g(x))·g′(x) = ${r(fp * gp)}` })),
+      );
+      const flips = [gp < 0, fp < 0].filter(Boolean).length;
+      readout.className = 'readout' + (+dS.input.value > 70 ? ' good' : '');
+      readout.textContent = 'Δy/Δx = (Δy/Δu)·(Δu/Δx) exactly, for every Δx (when Δu ≠ 0). Shrink Δx: each factor tends to a derivative.'
+        + (flips ? ` A negative factor flips the interval (the hollow end dot jumps to the left side): ${flips === 1 ? 'one flip' : 'two flips cancel'}.` : '');
+    }
+    reset();
+  }
+
+  // ------------------------------------------------------------ expbase
+  // (b^x)′ = L(b)·b^x with L(b) the slope at 0; e is the base with L = 1.
+  function expbase(root) {
+    const bS = slider('base b', { min: 1.2, max: 4, step: 'any', value: 2 }, update);
+    const xS = slider('point x₀', { min: -1.5, max: 1.8, step: 0.01, value: 1 }, update);
+    const der = h('input', { type: 'checkbox' });
+    der.addEventListener('change', update);
+    const curveB = h('button', { type: 'button', text: 'Plot L(b) against b' });
+    const eB = h('button', { type: 'button', text: 'Try b = e' });
+    const formula = h('div', { class: 'formula' });
+    const topBox = h('div');
+    const botBox = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'Exponentials: the derivative is proportional to the function' }),
+      h('div', { class: 'controls' }, bS.wrap, xS.wrap, h('label', null, der, 'graph of f′'), curveB, eB), formula, topBox,
+      h('div', { class: 'sublabel', text: 'below: the slope at 0, L(b) = lim (bʰ − 1)/h, against the base b' }), botBox, readout);
+    const top = makeFPlot(topBox, 640, 250);
+    const bot = makeFPlot(botBox, 640, 180);
+    const Lb = (b) => (Math.pow(b, 1e-6) - Math.pow(b, -1e-6)) / 2e-6;
+    let curve = false;
+    curveB.addEventListener('click', () => { curve = true; update(); });
+    eB.addEventListener('click', () => { bS.input.value = Math.E; update(); });
+
+    function update() {
+      const b = +bS.input.value;
+      const x0 = +xS.input.value;
+      const L = Lb(b);
+      const f0 = Math.pow(b, x0);
+      bS.out.textContent = b.toFixed(3);
+      xS.out.textContent = fmt(x0);
+      tex(formula, `f(x) = ${b.toFixed(3)}^{\\,x}`, true);
+      const curves = [{ f: (t) => Math.pow(b, t) }];
+      if (der.checked) curves.push({ f: (t) => L * Math.pow(b, t), cls: 'm-ce' });
+      curves.push({ f: (t) => 1 + L * t, cls: 'tangent' }, { f: (t) => f0 + L * f0 * (t - x0), cls: 'secant' });
+      top.draw({ view: [-2, 2.2, -0.5, 7], curves, marks: [{ x: 0, y: 1 }, { x: x0, y: f0 }] });
+      bot.draw({ view: [1, 4.2, -0.2, 1.6], curves: curve ? [{ f: Lb, from: 1.001 }] : [],
+        hlines: [{ y: 1, label: 'slope 1' }], marks: [{ x: b, y: L }] });
+      const isE = Math.abs(L - 1) < 0.003;
+      readout.className = 'readout' + (isE ? ' good' : '');
+      readout.innerHTML = `Slope at $0$: $L(b) \\approx ${L.toFixed(4)}$. At $x_0 = ${fmt(x0)}$: $f(x_0) = ${f0.toFixed(3)}$, `
+        + `$f'(x_0) = ${(L * f0).toFixed(3)}$, ratio $f'(x_0)/f(x_0) = ${L.toFixed(4)}$, the same number. `
+        + (isE ? '<b>This base is $e \\approx 2.718$: the slope at $0$ is $1$, so $(e^x)\' = e^x$.</b>'
+          : 'Which base gives slope exactly $1$ at $0$?')
+        + (curve ? ' The curve $L(b)$ is $\\ln b$ (proof with the chain rule, §05).' : '');
+      typeset(readout);
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ sinnudge
+  // Nudge the angle on the unit circle: the small triangle is similar to
+  // the big one, so Δ(sin θ) ≈ cos θ·Δθ and Δ(cos θ) ≈ −sin θ·Δθ.
+  function sinnudge(root) {
+    const tS = slider('angle θ', { min: 0, max: 6.28, step: 0.01, value: 0.7 }, update);
+    const dS = slider('shrink Δθ', { min: 0, max: 100, value: 0 }, update);
+    const fig = h('div');
+    const tbody = h('tbody');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'Nudge the angle: how much do sin and cos change?' }),
+      h('div', { class: 'controls' }, tS.wrap, dS.wrap), fig,
+      h('div', { class: 'tablewrap' }, h('table', { class: 'vals' },
+        h('thead', null, h('tr', null, ...['ratio', 'measured', 'compare with'].map((t) => h('th', { text: t })))), tbody)),
+      readout);
+    const W = 640;
+    const H = 320;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot', role: 'img',
+      'aria-label': 'Unit circle with a small step of the angle and the magnified small triangle' }, fig);
+
+    function update() {
+      const th = +tS.input.value;
+      const dth = 0.5 * Math.pow(10, -(+dS.input.value) / 50);
+      tS.out.textContent = th.toFixed(2);
+      dS.out.textContent = 'Δθ = ' + fmt(+dth.toPrecision(3));
+      const P = [Math.cos(th), Math.sin(th)];
+      const Q = [Math.cos(th + dth), Math.sin(th + dth)];
+      const Cn = [Q[0], P[1]];
+      svg.replaceChildren();
+      // big circle
+      const cx = 165;
+      const cy = 160;
+      const R = 130;
+      const B = ([u, v]) => [cx + R * u, cy - R * v];
+      const pt = (p) => p.map((c) => c.toFixed(1)).join(',');
+      s('line', { x1: cx - R - 18, x2: cx + R + 18, y1: cy, y2: cy, class: 'ch-axis' }, svg);
+      s('line', { x1: cx, x2: cx, y1: cy - R - 18, y2: cy + R + 18, class: 'ch-axis' }, svg);
+      s('circle', { cx, cy, r: R, class: 'circ' }, svg);
+      s('line', { x1: cx, y1: cy, x2: B(P)[0], y2: B(P)[1], class: 'rad' }, svg);
+      s('line', { x1: cx, y1: cy, x2: B([P[0], 0])[0], y2: cy, class: 'seg-cos' }, svg);
+      s('line', { x1: B([P[0], 0])[0], y1: cy, x2: B(P)[0], y2: B(P)[1], class: 'seg-sin' }, svg);
+      s('polygon', { points: [P, Cn, Q].map((p) => pt(B(p))).join(' '), class: 'tri' }, svg);
+      s('path', { d: `M${pt(B(P))} A${R} ${R} 0 0 0 ${pt(B(Q))}`, class: 'arc' }, svg);
+      s('circle', { cx: B(P)[0], cy: B(P)[1], r: 4.5, class: 'ch-start' }, svg);
+      s('circle', { cx: B(Q)[0], cy: B(Q)[1], r: 4.5, class: 'ch-end' }, svg);
+      s('text', { x: cx + R * 0.55 * Math.cos(th / 2), y: cy - R * 0.55 * Math.sin(th / 2) + 5, class: 'lab m', 'text-anchor': 'middle' }, svg).textContent = 'θ';
+      s('text', { x: B([P[0], 0])[0] + (P[0] >= 0 ? 6 : -6), y: cy - (R * P[1]) / 2 + 5, class: 'lab a', 'text-anchor': P[0] >= 0 ? 'start' : 'end' }, svg).textContent = 'sin θ';
+      s('text', { x: cx + (R * P[0]) / 2, y: cy + (P[1] >= 0 ? 20 : -10), class: 'lab acc', 'text-anchor': 'middle' }, svg).textContent = 'cos θ';
+      // lens around the small triangle
+      const mid = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2];
+      const chord = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+      const lensR = Math.max(10, R * chord * 0.75);
+      s('circle', { cx: B(mid)[0], cy: B(mid)[1], r: lensR, class: 'lens' }, svg);
+      // magnified inset
+      const ix = 345;
+      const iy = 14;
+      const iw = 285;
+      const ih = 292;
+      s('rect', { x: ix, y: iy, width: iw, height: ih, rx: 10, class: 'inset' }, svg);
+      s('text', { x: ix + 10, y: iy + 22, class: 'lab m' }, svg).textContent = `magnified ×${fmt(Math.round(170 / (R * chord)))}`;
+      const k = 170 / chord;
+      const icx = ix + iw / 2;
+      const icy = iy + ih / 2 + 8;
+      const I = ([u, v]) => [icx + k * (u - mid[0]), icy - k * (v - mid[1])];
+      s('polygon', { points: [P, Cn, Q].map((p) => pt(I(p))).join(' '), class: 'tri' }, svg);
+      s('path', { d: `M${pt(I(P))} A${k} ${k} 0 0 0 ${pt(I(Q))}`, class: 'arc' }, svg);
+      s('circle', { cx: I(P)[0], cy: I(P)[1], r: 4.5, class: 'ch-start' }, svg);
+      s('circle', { cx: I(Q)[0], cy: I(Q)[1], r: 4.5, class: 'ch-end' }, svg);
+      const lab = (txt, [X, Y], cls, anchor) => {
+        s('text', { x: X, y: Y, class: 'lab ' + cls, 'text-anchor': anchor || 'middle' }, svg).textContent = txt;
+      };
+      const iP = I(P);
+      const iQ = I(Q);
+      const iC = I(Cn);
+      const right = iQ[0] >= iP[0] ? -1 : 1; // which side the vertical leg lies on, seen from P
+      lab('Δ(sin θ)', [iC[0] + (right < 0 ? 8 : -8), (iC[1] + iQ[1]) / 2 + 5], 'a', right < 0 ? 'start' : 'end');
+      lab('Δ(cos θ)', [(iP[0] + iC[0]) / 2, iC[1] + (iQ[1] < iC[1] ? 22 : -10)], 'acc');
+      const nx = -(iQ[1] - iP[1]);
+      const ny = iQ[0] - iP[0];
+      const nl = Math.hypot(nx, ny) || 1;
+      const sgn = (nx * (iC[0] - iP[0]) + ny * (iC[1] - iP[1])) > 0 ? -1 : 1;
+      lab('Δθ', [(iP[0] + iQ[0]) / 2 + (sgn * 26 * nx) / nl, (iP[1] + iQ[1]) / 2 + (sgn * 26 * ny) / nl + 5], 'v');
+      if (th > 0.15 && th < 1.45) lab('θ', [iQ[0] + 0.28 * (iC[0] - iQ[0]) + 0.28 * (iP[0] - iQ[0]) * 0.5, iQ[1] + 0.3 * (iC[1] - iQ[1]) + 6], 'm');
+
+      const dsin = Q[1] - P[1];
+      const dcos = Q[0] - P[0];
+      const r = (v) => fmt(+v.toPrecision(4));
+      tbody.replaceChildren(
+        h('tr', null, h('td', { text: 'Δ(sin θ) / Δθ' }), h('td', { text: r(dsin / dth) }), h('td', { text: `cos θ = ${r(Math.cos(th))}` })),
+        h('tr', null, h('td', { text: 'Δ(cos θ) / Δθ' }), h('td', { text: r(dcos / dth) }), h('td', { text: `−sin θ = ${r(-Math.sin(th))}` })),
+      );
+      readout.className = 'readout' + (+dS.input.value > 70 ? ' good' : '');
+      readout.textContent = 'The arc Δθ and the chord become indistinguishable. The small triangle has its hypotenuse perpendicular to the radius, '
+        + 'so it is similar to the big triangle (angle θ at the moving point): vertical leg ≈ cos θ·Δθ, horizontal leg ≈ −sin θ·Δθ.';
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ derivcheck
+  // Type f and your f′; the true f′ is computed by automatic differentiation
+  // (never shown as a formula) and compared at many points.
+  function derivcheck(root) {
+    const fIn = h('input', { type: 'text', class: 'expr', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'f(x)',
+      value: root.dataset.f || 'x^2 sin(x)' });
+    const dIn = h('input', { type: 'text', class: 'expr', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'your derivative',
+      value: root.dataset.df || '', placeholder: 'your f′(x), e.g. 2x sin(x) + x^2 cos(x)' });
+    const lo = h('input', { type: 'number', class: 'numin', step: 'any', value: root.dataset.lo || -3, 'aria-label': 'x from' });
+    const hi = h('input', { type: 'number', class: 'numin', step: 'any', value: root.dataset.hi || 3, 'aria-label': 'x to' });
+    const checkB = h('button', { type: 'button', class: 'primary', text: 'Check' });
+    const showB = h('button', { type: 'button', text: 'Show the true f′ graph' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'Check your derivative' }),
+      h('div', { class: 'dc-row' }, h('span', { class: 'dc-lab', text: 'f(x) =' }), fIn),
+      h('div', { class: 'dc-row' }, h('span', { class: 'dc-lab', text: 'your f′(x) =' }), dIn),
+      h('div', { class: 'controls' }, h('label', null, 'x from', lo), h('label', null, 'to', hi), checkB, showB),
+      formula, plotBox,
+      h('div', { class: 'sublabel', text: 'grey: f · blue: your f′ · green dashed: the true f′ (after “Show”)' }), readout);
+    const plot = makeFPlot(plotBox, 640, 280);
+    let showTrue = false;
+    let checked = false;
+    checkB.addEventListener('click', () => { checked = true; run(); });
+    showB.addEventListener('click', () => { showTrue = !showTrue; showB.textContent = showTrue ? 'Hide the true f′ graph' : 'Show the true f′ graph'; run(); });
+    [fIn, dIn, lo, hi].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { checked = true; run(); } }));
+    fIn.addEventListener('input', () => { checked = false; });
+
+    function fail(msg) {
+      readout.className = 'readout bad';
+      readout.textContent = msg;
+    }
+
+    function run() {
+      let F;
+      let D = null;
+      try { F = parseExpr(fIn.value); } catch (e) { fail('f(x): ' + e.message); return; }
+      if (dIn.value.trim()) {
+        try { D = parseExpr(dIn.value); } catch (e) { fail('Your f′(x): ' + e.message); return; }
+      }
+      const a = +lo.value;
+      const b = +hi.value;
+      if (!(b > a)) { fail('Choose an interval with “from” smaller than “to”.'); return; }
+      tex(formula, `f(x) = ${toTex(F)}` + (D ? `\\qquad\\text{your } f'(x) = ${toTex(D)}` : ''), true);
+      const N = 401;
+      const xs = Array.from({ length: N }, (_, i) => a + ((b - a) * i) / (N - 1));
+      const tv = xs.map((x) => dual(F, x)[1]);
+      const yv = D ? xs.map((x) => dual(D, x)[0]) : [];
+      const fv = xs.map((x) => dual(F, x)[0]);
+      const pool = [...tv, ...yv].filter(isFinite).sort((p, q) => p - q);
+      let view;
+      if (pool.length) {
+        const lo2 = pool[Math.floor(pool.length * 0.03)];
+        const hi2 = pool[Math.ceil(pool.length * 0.97) - 1];
+        const [y0, y1] = range([lo2, hi2], [0]);
+        view = [a, b, y0, y1];
+      } else view = [a, b, -1, 1];
+      const curves = [{ f: (x) => dual(F, x)[0], cls: 'faint' }];
+      if (showTrue) curves.push({ f: (x) => dual(F, x)[1], cls: 'tangent' });
+      if (D) curves.push({ f: (x) => dual(D, x)[0], cls: 'mine' });
+      plot.draw({ view, curves });
+      if (!checked) {
+        readout.className = 'readout';
+        readout.textContent = D ? 'Press Check (or Enter).' : 'Compute f′ by hand, type it in the second box, then press Check.';
+        return;
+      }
+      if (!D) { fail('Type your derivative in the second box first.'); return; }
+      let bad = -1;
+      let used = 0;
+      const ratios = [];
+      for (let i = 0; i < N; i++) {
+        if (!isFinite(tv[i]) || !isFinite(fv[i])) continue;
+        used++;
+        const ok = isFinite(yv[i]) && Math.abs(yv[i] - tv[i]) <= 1e-6 * (1 + Math.abs(tv[i]));
+        if (Math.abs(tv[i]) > 1e-9 && isFinite(yv[i])) ratios.push(yv[i] / tv[i]);
+        if (!ok && bad < 0) bad = i;
+      }
+      if (!used) { fail('f is not defined on this interval: choose another one.'); return; }
+      if (bad < 0) {
+        readout.className = 'readout good';
+        readout.textContent = `✓ Your formula equals f′(x) at all ${used} test points in [${fmt(a)}, ${fmt(b)}].`;
+        return;
+      }
+      const r0 = ratios[0];
+      const constRatio = ratios.length > 10 && ratios.every((q) => Math.abs(q - r0) < 1e-6 * (1 + Math.abs(r0)));
+      fail(`✗ Not the derivative: at x = ${fmt(+xs[bad].toPrecision(4))} your formula gives ${fmt(+yv[bad].toPrecision(6))}, but f′(x) = ${fmt(+tv[bad].toPrecision(6))}.`
+        + (constRatio ? ` Your answer is ${fmt(+r0.toPrecision(4))} times the true one everywhere: a missing or extra constant factor (chain rule?).` : '')
+        + ' Show the true f′ graph to compare the shapes.');
+    }
+    run();
+  }
+
+  // ------------------------------------------------------------ autodiff
+  // Computation tree of an expression; step through the forward pass. Each
+  // node gets (value, derivative) from its children by one rule.
+  function layoutTree(rootN) {
+    let leaves = 0;
+    let depth = 0;
+    const order = [];
+    (function place(n, d) {
+      n.depth = d;
+      depth = Math.max(depth, d);
+      const kids = [n.a, n.b].filter(Boolean);
+      kids.forEach((c) => place(c, d + 1));
+      n.slot = kids.length ? kids.reduce((t, c) => t + c.slot, 0) / kids.length : leaves++;
+      order.push(n);
+    })(rootN, 0);
+    return { leaves, depth, order };
+  }
+  const OPLAB = { '+': '+', '-': '−', '*': '×', '/': '÷', '^': '^' };
+  const nodeLabel = (n) => (n.k === 'num' ? numTex(n.v) : n.k === 'const' ? (n.name === 'pi' ? 'π' : 'e')
+    : n.k === 'x' ? 'x' : n.k === 'neg' ? '−( )' : n.k === 'fn' ? n.name : OPLAB[n.op]);
+
+  function ruleTex(n, x) {
+    const [v, d] = n.vd;
+    const A = n.a && n.a.vd;
+    const B = n.b && n.b.vd;
+    switch (n.k) {
+      case 'x': return `\\text{input: } x = ${nf(x)},\\quad x' = 1`;
+      case 'num': case 'const': return `\\text{constant } ${toTex(n)} ${n.k === 'const' ? `\\approx ${nf(v)}` : ''}:\\quad \\text{derivative } 0`;
+      case 'neg': return `(-u)' = -u' = ${nf(d)}`;
+      case 'fn': {
+        const F = FN[n.name];
+        return `\\text{chain rule: } (${F.ut})' = ${F.dt}\\cdot u' = ${nfp(F.d(A[0]))}\\cdot ${nfp(A[1])} = ${nf(d)}`;
+      }
+      default: break;
+    }
+    switch (n.op) {
+      case '+': return `\\text{sum rule: } (u + w)' = u' + w' = ${nf(A[1])} + ${nfp(B[1])} = ${nf(d)}`;
+      case '-': return `\\text{difference: } (u - w)' = u' - w' = ${nf(A[1])} - ${nfp(B[1])} = ${nf(d)}`;
+      case '*': return `\\text{product rule: } (uw)' = u'w + uw' = ${nfp(A[1])}\\cdot ${nfp(B[0])} + ${nfp(A[0])}\\cdot ${nfp(B[1])} = ${nf(d)}`;
+      case '/': return `\\text{quotient rule: } \\Big(\\frac uw\\Big)' = \\frac{u'w - uw'}{w^2} = \\frac{${nfp(A[1])}\\cdot ${nfp(B[0])} - ${nfp(A[0])}\\cdot ${nfp(B[1])}}{${nfp(B[0])}^2} = ${nf(d)}`;
+      default:
+        if (!hasX(n.b)) return `\\text{power + chain: } (u^{c})' = c\\,u^{c-1}\\,u' = ${nfp(B[0])}\\cdot ${nfp(A[0])}^{${nf(B[0] - 1)}}\\cdot ${nfp(A[1])} = ${nf(d)}`;
+        if (!hasX(n.a)) return `\\text{exponential + chain: } (b^{w})' = b^{w}\\ln b\\cdot w' = ${nf(v)}\\cdot \\ln ${nfp(A[0])}\\cdot ${nfp(B[1])} = ${nf(d)}`;
+        return `(u^{w})' = u^{w}\\Big(w'\\ln u + \\frac{w\\,u'}{u}\\Big) = ${nf(d)}\\quad\\text{(Session 6)}`;
+    }
+  }
+
+  function autodiff(root) {
+    const exprs = (root.dataset.exprs || 'x^2 sin(x)|sin(x^2)|(x^2+1)^3|e^x/x|ln(x^2+1)').split('|');
+    const sel = h('select', { 'aria-label': 'Choose an expression' },
+      ...exprs.map((e) => h('option', { value: e, text: e })), h('option', { value: '', text: 'your own…' }));
+    const own = h('input', { type: 'text', class: 'expr short', spellcheck: 'false', autocomplete: 'off', placeholder: 'e.g. x e^(-x^2)', 'aria-label': 'your expression' });
+    const xIn = h('input', { type: 'number', class: 'numin', step: '0.1', value: root.dataset.x || 1, 'aria-label': 'x' });
+    const back = h('button', { type: 'button', text: '‹ Back' });
+    const next = h('button', { type: 'button', class: 'primary', text: 'Next ›' });
+    const all = h('button', { type: 'button', text: 'All' });
+    const count = h('span', { class: 'count' });
+    const formula = h('div', { class: 'formula' });
+    const fig = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'The rules as an algorithm: forward pass with (value, derivative)' }),
+      h('div', { class: 'controls' }, sel, own, h('label', null, 'x =', xIn), back, next, all, count), formula, fig, readout);
+    own.style.display = 'none';
+    let tree = null;
+    let order = [];
+    let k = 0;
+    let x = 1;
+    let geom = null;
+    sel.addEventListener('change', () => { own.style.display = sel.value ? 'none' : ''; build(); });
+    own.addEventListener('keydown', (e) => { if (e.key === 'Enter') build(); });
+    own.addEventListener('change', build);
+    xIn.addEventListener('change', build);
+    back.addEventListener('click', () => { k = Math.max(0, k - 1); draw(); });
+    next.addEventListener('click', () => { k = Math.min(order.length, k + 1); draw(); });
+    all.addEventListener('click', () => { k = order.length; draw(); });
+
+    function build() {
+      const src = sel.value || own.value;
+      x = +xIn.value;
+      try {
+        tree = parseExpr(src);
+      } catch (e) {
+        tree = null;
+        fig.replaceChildren();
+        readout.className = 'readout bad';
+        readout.textContent = (sel.value ? '' : 'Your expression: ') + e.message;
+        return;
+      }
+      const L = layoutTree(tree);
+      order = L.order;
+      order.forEach((n) => { n.vd = dual(n, x); });
+      geom = L;
+      k = 0;
+      tex(formula, `f(x) = ${toTex(tree)}`, true);
+      draw();
+    }
+
+    function draw() {
+      if (!tree) return;
+      const W = 640;
+      const rowH = 84;
+      const H = (geom.depth + 1) * rowH + 14;
+      const spacing = Math.min(150, (W - 20) / geom.leaves);
+      const bw = Math.min(124, spacing - 10);
+      const bh = 60;
+      const x0 = (W - spacing * geom.leaves) / 2;
+      const P = (n) => [x0 + (n.slot + 0.5) * spacing, 12 + n.depth * rowH];
+      const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot ad', role: 'img', 'aria-label': 'Computation tree of the expression' });
+      const done = new Set(order.slice(0, k));
+      const cur = k ? order[k - 1] : null;
+      for (const n of order) {
+        for (const c of [n.a, n.b].filter(Boolean)) {
+          const [px, py] = P(n);
+          const [qx, qy] = P(c);
+          s('line', { x1: qx, y1: qy, x2: px, y2: py + bh, class: 'ad-edge' + (n === cur ? ' hot' : done.has(c) ? ' on' : '') }, svg);
+        }
+      }
+      const small = bw < 100;
+      for (const n of order) {
+        const [px, py] = P(n);
+        const g = s('g', { class: 'ad-node' + (done.has(n) ? ' done' : '') + (n === cur ? ' cur' : '') }, svg);
+        s('rect', { x: px - bw / 2, y: py, width: bw, height: bh, rx: 9 }, g);
+        s('text', { x: px, y: py + 19, 'text-anchor': 'middle', class: 'ad-op' }, g).textContent = nodeLabel(n);
+        if (done.has(n)) {
+          s('text', { x: px, y: py + 37, 'text-anchor': 'middle', class: 'ad-v' + (small ? ' sm' : '') }, g).textContent = `v = ${nf(n.vd[0])}`;
+          s('text', { x: px, y: py + 53, 'text-anchor': 'middle', class: 'ad-d' + (small ? ' sm' : '') }, g).textContent = `v′ = ${nf(n.vd[1])}`;
+        }
+      }
+      fig.replaceChildren(svg);
+      back.disabled = k === 0;
+      next.disabled = k === order.length;
+      count.textContent = `${k} / ${order.length}`;
+      readout.className = 'readout' + (k === order.length ? ' good' : '');
+      if (!k) {
+        readout.innerHTML = `Evaluate at $x = ${nf(x)}$, from the leaves up. Each box will hold a pair: its value $v$ and its derivative $v'$ with respect to $x$. Press Next.`;
+      } else {
+        let msg = `$${ruleTex(cur, x)}$`;
+        if (k === order.length) {
+          const hh = 1e-5;
+          const cd = (dual(tree, x + hh)[0] - dual(tree, x - hh)[0]) / (2 * hh);
+          msg += `<br><b>Result:</b> $f(${nf(x)}) = ${nf(cur.vd[0])}$ and $f'(${nf(x)}) = ${nf(cur.vd[1])}$. `
+            + `Check with a central difference ($h = 10^{-5}$): $${nf(cd)}$.`;
+        }
+        readout.innerHTML = msg;
+      }
+      typeset(readout);
+    }
+    build();
+  }
+
   // ------------------------------------------------------------ progress bar
   function progressBar() {
     const bar = document.querySelector('.progress');
@@ -1789,6 +2557,7 @@
     explorer, epsgame, squeeze, quiz, classify, stepper, predict, vote, newton: newtonTable, zeno,
     fplot, approach, epsdelta, unitcircle, growth, contcheck, bisect, evt,
     secant, slopetrace, zoomlin, numdiff, timer,
+    prodrect, chainlines, expbase, sinnudge, derivcheck, autodiff,
   };
 
   // Scale down slides that are taller than the screen (not on phones).
@@ -1824,6 +2593,11 @@
     }
     const all = [...document.querySelectorAll('.slide')];
     if (!all.length) return;
+    const present = document.documentElement.classList.contains('present');
+    // step-by-step reveal: only when projecting; reading mode shows everything
+    const stepsOf = (sl) => (present ? [...sl.querySelectorAll('.step')] : []);
+    const isHidden = (el) => el.classList.contains('step-hidden');
+    all.forEach((sl) => stepsOf(sl).forEach((el) => el.classList.add('step-hidden')));
 
     const counter = h('div', { class: 'slide-count', 'aria-hidden': 'true' });
     document.body.append(counter);
@@ -1849,7 +2623,10 @@
       return k;
     };
     const updateCount = () => {
-      counter.textContent = `${current(window.scrollY + window.innerHeight * 0.35) + 1} / ${all.length}`;
+      const j = current(window.scrollY + window.innerHeight * 0.35);
+      const st = stepsOf(all[j]);
+      const shown = st.filter((el) => !isHidden(el)).length;
+      counter.textContent = `${j + 1} / ${all.length}` + (st.length ? `  ·  step ${shown}/${st.length}` : '');
     };
     document.addEventListener('scroll', updateCount, { passive: true });
     updateCount();
@@ -1859,23 +2636,53 @@
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target.closest && e.target.closest('input, select, textarea, [contenteditable]')) return;
+      if (e.key === 'a' || e.key === 'A') {
+        // reveal every step of the current slide at once
+        stepsOf(all[current(window.scrollY)]).forEach((el) => el.classList.remove('step-hidden'));
+        updateCount();
+        return;
+      }
       const dir = KEYS[e.key];
       if (!dir) return;
       e.preventDefault();
+      const skip = e.shiftKey && dir > 0; // Shift+→ / Shift+PageDown: next slide, skipping steps
       // while a smooth scroll is still running, continue from its target
       const y = Date.now() - lastJump.at < 150 ? lastJump.top : window.scrollY;
       const vh = window.innerHeight;
       const k = current(y);
       const top = all[k].offsetTop;
       const bottom = top + all[k].offsetHeight;
+      const st = stepsOf(all[k]);
       let target;
       if (dir > 0) {
-        if (bottom > y + vh + 4) target = Math.min(y + vh * 0.85, bottom - vh);
+        const nextStep = skip ? null : st.find(isHidden);
+        if (skip && k + 1 < all.length) target = all[k + 1].offsetTop;
+        else if (nextStep) {
+          // reveal the next step; scroll only if it is below the screen
+          nextStep.classList.remove('step-hidden');
+          const r = nextStep.getBoundingClientRect();
+          if (r.bottom > vh - 8) {
+            const to = Math.min(y + r.bottom - vh + 32, bottom - vh);
+            if (to > y) { lastJump = { top: to, at: Date.now() }; window.scrollTo({ top: to, behavior: 'instant' }); }
+          }
+          updateCount();
+          return;
+        } else if (bottom > y + vh + 4) target = Math.min(y + vh * 0.85, bottom - vh);
         else if (k + 1 < all.length) target = all[k + 1].offsetTop;
       } else if (y > top + 4) {
         target = Math.max(top, y - vh * 0.85);
-      } else if (k > 0) {
-        target = all[k - 1].offsetTop;
+      } else {
+        const shownSteps = st.filter((el) => !isHidden(el));
+        if (shownSteps.length) {
+          shownSteps[shownSteps.length - 1].classList.add('step-hidden');
+          updateCount();
+          return;
+        }
+        if (k > 0) {
+          // back to the previous slide in its final state, as in Beamer
+          target = all[k - 1].offsetTop;
+          stepsOf(all[k - 1]).forEach((el) => el.classList.remove('step-hidden'));
+        }
       }
       if (target == null) return;
       lastJump = { top: target, at: Date.now() };

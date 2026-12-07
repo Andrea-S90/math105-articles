@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Opening quiz · Session 6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<link rel="stylesheet" href="../assets/quiz.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/quiz.js"></script>
+</head>
+<body class="quiz-page">
+<main class="qz" id="quiz"><p>Loading the quiz…</p></main>
+
+<!--
+  Opening quiz for Session 6 (Mon 7 Dec 2026), on the Session 5 material
+  (differentiation rules and the chain rule). Individual, fixed window
+  9:00-9:15 Barcelona time for everyone (opensAt/closesAt): latecomers get
+  less time. Without closesAt, "minutes" counts from each student's start.
+  Each question: hint 1 names the strategy, hint 2 does the first step and
+  crosses out two options. "answer" and "remove" count options from 0.
+  "endpoint": the Apps Script web-app URL (quiz-backend/README.md); empty = demo mode.
+  Teacher view: ?review
+-->
+<script type="application/json" id="quiz-data">
+{
+ "id": "s06",
+ "title": "Opening quiz · Session 6",
+ "subtitle": "Math105 Calculus 1 · on Session 5: differentiation rules",
+ "opensAt": "2026-12-07T09:00:00+01:00",
+ "closesAt": "2026-12-07T09:15:00+01:00",
+ "minutes": 15,
+ "endpoint": "",
+ "reveal": "score",
+ "intro": "<p>Alone, no notes, no AI. Pen and paper are fine. Each question has <b>up to two hints</b>: hint 1 says which idea to use, hint 2 does the first step and crosses out two wrong options. Using a hint is fine and does not lower your mark; it tells us what to revise. You can skip a question and come back to it; a locked answer is final.</p>",
+ "paths": [
+  {"min": 5, "max": 6, "text": "Today's homework: try the <b>Open</b> path."},
+  {"min": 3, "max": 4, "text": "Today's homework: your choice of path."},
+  {"min": 0, "max": 2, "text": "Today's homework: take the <b>Guided</b> path, and reread §05 of Session 5 (the chain rule) tonight."}
+ ],
+ "questions": [
+  {"id": "Q1", "topic": "power rule",
+   "q": "$\\dfrac{d}{dx}\\,\\dfrac{3}{\\sqrt{x}} =$",
+   "options": ["$\\dfrac{3}{2\\sqrt{x}}$", "$-\\dfrac{3}{2\\sqrt{x}}$", "$-\\dfrac{3}{x^{3/2}}$", "$-\\dfrac{3}{2x^{3/2}}$"],
+   "answer": 3,
+   "hints": [
+    {"text": "Write the function as a constant times a power of $x$, then use the power rule $(x^r)' = r\\,x^{r-1}$."},
+    {"text": "$\\dfrac{3}{\\sqrt{x}} = 3x^{-1/2}$. Bring down $-\\tfrac12$ and lower the exponent by $1$: $-\\tfrac12 - 1 = ?$", "remove": [0, 1]}
+   ],
+   "why": "$3x^{-1/2} \\to 3\\cdot(-\\tfrac12)x^{-3/2}$."},
+  {"id": "Q2", "topic": "product rule",
+   "q": "$\\dfrac{d}{dx}\\,\\big(x^2 e^x\\big) =$",
+   "options": ["$2x\\,e^x$", "$x^2 e^x$", "$(x^2 + 2x)\\,e^x$", "$(2x - x^2)\\,e^x$"],
+   "answer": 2,
+   "hints": [
+    {"text": "It is a product of two functions: $(fg)' = f'g + fg'$. It is <b>not</b> $f'g'$."},
+    {"text": "$f = x^2$, $g = e^x$, so $f' = 2x$ and $g' = e^x$. Now add $f'g$ and $fg'$.", "remove": [0, 1]}
+   ],
+   "why": "$2x\\,e^x + x^2 e^x = (x^2+2x)e^x$. Option A is $f'g'$."},
+  {"id": "Q3", "topic": "quotient rule",
+   "q": "$\\dfrac{d}{dx}\\,\\dfrac{x}{x+1} =$",
+   "options": ["$\\dfrac{1}{(x+1)^2}$", "$-\\dfrac{1}{(x+1)^2}$", "$1$", "$\\dfrac{2x+1}{(x+1)^2}$"],
+   "answer": 0,
+   "hints": [
+    {"text": "Quotient rule: $\\left(\\dfrac{f}{g}\\right)' = \\dfrac{f'g - fg'}{g^2}$. Mind the order in the numerator."},
+    {"text": "$f = x$, $g = x+1$, $f' = g' = 1$. The numerator is $1\\cdot(x+1) - x\\cdot 1$.", "remove": [2, 3]}
+   ],
+   "why": "$\\dfrac{(x+1) - x}{(x+1)^2} = \\dfrac{1}{(x+1)^2}$. Option B swaps the order in the numerator."},
+  {"id": "Q4", "topic": "chain rule",
+   "q": "$\\dfrac{d}{dx}\\,\\sin\\!\\big(x^3\\big) =$",
+   "options": ["$\\cos\\!\\big(3x^2\\big)$", "$3x^2\\cos\\!\\big(x^3\\big)$", "$\\cos\\!\\big(x^3\\big)$", "$3x^2\\sin\\!\\big(x^3\\big)$"],
+   "answer": 1,
+   "hints": [
+    {"text": "A function inside a function: name the outer function and the inner one. Chain rule: (outer)$'$ at the inner, times (inner)$'$."},
+    {"text": "Outer $\\sin u$ with derivative $\\cos u$; inner $u = x^3$ with $u' = 3x^2$. The inner function stays inside the cosine.", "remove": [0, 3]}
+   ],
+   "why": "$\\cos(x^3)\\cdot 3x^2$. Option C forgets the inner derivative; option A differentiates the inside and puts it back in."},
+  {"id": "Q5", "topic": "chain rule with ln",
+   "q": "$\\dfrac{d}{dx}\\,\\ln(\\cos x) =$ &nbsp; (for $\\cos x > 0$)",
+   "options": ["$\\dfrac{1}{\\cos x}$", "$-\\tan x$", "$\\tan x$", "$-\\dfrac{1}{\\sin x}$"],
+   "answer": 1,
+   "hints": [
+    {"text": "$\\big(\\ln u\\big)' = \\dfrac{u'}{u}$ by the chain rule. What is $u$ here?"},
+    {"text": "$u = \\cos x$, so $u' = -\\sin x$ and the derivative is $\\dfrac{-\\sin x}{\\cos x}$.", "remove": [0, 3]}
+   ],
+   "why": "$\\dfrac{-\\sin x}{\\cos x} = -\\tan x$. Option A forgets $u'$; option C forgets the sign of $(\\cos x)'$."},
+  {"id": "Q6", "topic": "tangent line",
+   "q": "The tangent line to $y = e^{2x}$ at $x = 0$ is",
+   "options": ["$y = x + 1$", "$y = 2x$", "$y = 2x + 1$", "$y = e^2 x + 1$"],
+   "answer": 2,
+   "hints": [
+    {"text": "The tangent at $x = a$ is $y = f(a) + f'(a)\\,(x - a)$. You need $f(0)$ and $f'(0)$."},
+    {"text": "$f(0) = e^0 = 1$. By the chain rule $f'(x) = 2e^{2x}$, so $f'(0) = 2$.", "remove": [0, 3]}
+   ],
+   "why": "$y = 1 + 2(x - 0)$. Option B has the right slope but does not pass through $(0, 1)$."}
+ ]
+}
+</script>
+</body>
+</html>
