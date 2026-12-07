@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Advanced Differentiation &amp; Higher-Order Derivatives</title>
+<meta name="description" content="Math105 Calculus 1, Session 6: implicit differentiation and tangents to implicit curves; derivatives of inverse functions and inverse trigonometric functions; logarithmic differentiation; higher-order derivatives.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/widgets.js"></script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+
+<main>
+
+<!-- ================================================================ TITLE -->
+<section class="slide slide-title" id="top">
+  <div class="col">
+    <div class="eyebrow">Math105 · Calculus 1 · Session 6</div>
+    <h1>When $y$ is not alone</h1>
+    <p class="lede">On Friday every function came as a formula $y = f(x)$, and the rules differentiated it. Today the formulas fight back: curves where $y$ cannot be isolated, inverse functions, variables in the exponent, and derivatives of derivatives. One tool handles all of them: the chain rule.</p>
+    <div data-widget="vote" data-key="xx" data-options="$x\cdot x^{x-1}$ (power rule)|$x^x\ln x$ (exponential rule)|$x^x(\ln x + 1)$|None of these">
+      What is the derivative of $x^x$ (for $x &gt; 0$)?
+    </div>
+    <p class="note">Keep your vote; we settle it in §04. Sections marked <span class="lvl core">★ core</span> are needed for the homework and the exams; <span class="lvl deep">◆ deeper</span> sections are for going further.</p>
+    <nav class="toc" aria-label="Contents">
+      <a href="#curves">01 Curves that are not graphs</a>
+      <a href="#implicit">02 Implicit differentiation</a>
+      <a href="#inverse">03 Inverse functions</a>
+      <a href="#logdiff">04 Logarithmic differentiation</a>
+      <a href="#higher">05 Higher derivatives</a>
+      <a href="#workshop">06 Workshop</a>
+      <a href="#wrap">07 Wrap-up</a>
+      <a href="#practice">08 Practice</a>
+    </nav>
+  </div>
+</section>
+
+<!-- ================================================================ 01 CURVES -->
+<section class="slide" id="curves">
+  <div class="col">
+    <div class="eyebrow">01 · Curves that are not graphs <span class="lvl core">★ core</span></div>
+    <h2>A circle is not the graph of a function</h2>
+    <div class="gallery">
+      <div class="widget" data-widget="implot" data-eq="circle" data-w="420" data-h="300"></div>
+      <div>
+        <p class="step">The circle $x^2 + y^2 = 25$ fails the vertical-line test: above $x = 3$ there are two points, $(3, 4)$ and $(3, -4)$.</p>
+        <p class="step">So there is no single function $y = f(x)$ whose graph is the whole circle.</p>
+        <p class="step">But it has a tangent at every point, so “the slope at $P$” makes sense.</p>
+        <p class="step">And <b>near</b> most points the circle <em>is</em> a graph: near $(3,4)$ the upper half $y = \sqrt{25 - x^2}$, near $(3,-4)$ the lower half $y = -\sqrt{25 - x^2}$.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Curves that are not graphs <span class="lvl core">★ core</span></div>
+    <h2>Curves given by an equation</h2>
+    <p>An equation in $x$ and $y$ defines $y$ <b>implicitly</b>. Often we cannot solve for $y$ at all.</p>
+    <div class="gallery">
+      <div class="widget step" data-widget="implot" data-eq="circle"></div>
+      <div class="widget step" data-widget="implot" data-eq="folium"></div>
+      <div class="widget step" data-widget="implot" data-eq="quintic"></div>
+      <div class="widget step" data-widget="implot" data-eq="sinxy"></div>
+    </div>
+    <p class="step">Circle: two functions glued together. Folium of Descartes: a loop and two arms. $y^5 + y = x$: a graph, but no formula for $y$. $\sin(xy) = y$: the whole $x$-axis plus wavy branches.</p>
+    <p class="step"><b>Question for today:</b> can we find $\dfrac{dy}{dx}$ without solving for $y$?</p>
+    <p class="step note">CS link: graphics and robotics describe shapes this way (implicit surfaces, signed distance functions). A renderer needs the tangent at every point without ever writing $y = f(x)$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Curves that are not graphs · explore first</div>
+    <h2>Explore: slopes on the circle $x^2 + y^2 = 25$</h2>
+    <div class="gallery">
+      <div class="widget" data-widget="implot" data-eq="circle" data-w="380" data-h="300"></div>
+      <div class="box act">
+        <div class="tag">Explore · pairs · 8 min, then 4 min sharing</div>
+        <ol>
+          <li class="step">Where is the tangent vertical? Where is it horizontal?</li>
+          <li class="step">On the next slide, record at least five points and find a rule: the slope at $(x, y)$ is ___ .</li>
+          <li class="step">Tick “show the piece that is a graph”: where does the piece end?</li>
+        </ol>
+        <p class="step">Write your rule and your answer to 3 in one sentence each <b>before</b> pressing “Show the rule”.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Curves that are not graphs · explore first</div>
+    <div class="widget" data-widget="implicit"></div>
+    <div data-widget="timer" data-min="8" data-label="Explore"></div>
+  </div>
+</section>
+
+<!-- ================================================================ 02 IMPLICIT -->
+<section class="slide" id="implicit">
+  <div class="col">
+    <div class="eyebrow">02 · Implicit differentiation <span class="lvl core">★ core</span></div>
+    <h2>The idea: $y$ is a function of $x$, so use the chain rule</h2>
+    <p>Near a point where the curve is a graph, $y = y(x)$ and the equation holds for every $x$:
+    $$x^2 + \big(y(x)\big)^2 = 25.$$
+    Two functions of $x$ that are equal everywhere have equal derivatives. Differentiate both sides with respect to $x$.</p>
+    <p class="step">$\big(x^2\big)' = 2x$. And $\big(y(x)^2\big)'$ is a composition, outer $u^2$, inner $y(x)$, so the chain rule gives $2y\cdot y'$:
+    $$2x + 2y\,y' = 0.$$</p>
+    <p class="step">Solve for $y'$: $\qquad\displaystyle y' = \frac{dy}{dx} = -\frac{x}{y}\qquad (y \ne 0).$ At $(3,4)$ the slope is $-\frac34$; at $(3,-4)$ it is $+\frac34$. The formula knows which half we are on, through $y$.</p>
+    <p class="step"><b>Check with the explicit half.</b> $y = \sqrt{25 - x^2}$ gives $y' = \dfrac{-2x}{2\sqrt{25 - x^2}} = -\dfrac{x}{y}$. Same answer, without choosing a half.</p>
+    <p class="step note">At $y = 0$, the points $(\pm5, 0)$, the formula breaks down: there the tangent is vertical, as you saw in the widget.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Implicit differentiation <span class="lvl core">★ core</span></div>
+    <h2>The method</h2>
+    <div class="box">
+      <div class="tag">Recipe · implicit differentiation</div>
+      <ol>
+        <li class="step">Differentiate both sides of the equation with respect to $x$, treating $y$ as $y(x)$.</li>
+        <li class="step">Every time you differentiate an expression in $y$, multiply by $y'$ (chain rule): $(y^3)' = 3y^2\,y'$, $(\sin y)' = \cos y\cdot y'$, $(e^y)' = e^y\,y'$.</li>
+        <li class="step">Products of $x$ and $y$ need the product rule: $(xy)' = 1\cdot y + x\,y'$.</li>
+        <li class="step">Collect the terms with $y'$ on one side and solve for $y'$.</li>
+      </ol>
+    </div>
+    <p class="step"><b>Example: the folium</b> $x^3 + y^3 = 6xy$ at $(3, 3)$ (check: $27 + 27 = 54 = 6\cdot9$).
+    $$3x^2 + 3y^2\,y' = 6y + 6x\,y' \quad\Longrightarrow\quad y'\,(3y^2 - 6x) = 6y - 3x^2 \quad\Longrightarrow\quad y' = \frac{2y - x^2}{y^2 - 2x}.$$</p>
+    <p class="step">At $(3,3)$: $y' = \dfrac{6 - 9}{9 - 6} = -1$. Tangent line: $y = 3 - (x - 3) = 6 - x$. Check it on the widget (folium, click near $(3,3)$).</p>
+    <p class="step note">The answer contains both $x$ and $y$. That is normal: one $x$ can belong to several points of the curve, and $y$ says which one.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Implicit differentiation <span class="lvl deep">◆ deeper</span></div>
+    <h2>Why is this allowed?</h2>
+    <p>We assumed that near $P$ the curve is the graph of a <b>differentiable</b> function $y(x)$. The thick arc in the widget showed that this holds as long as the tangent is not vertical, and fails where it is.</p>
+    <p class="step"><b>Implicit function theorem</b> (stated, not proved; it belongs to multivariable calculus): if $F(x, y) = 0$ at $P$ and the curve has a non-vertical tangent at $P$ (precisely: $\frac{\partial F}{\partial y}(P) \ne 0$), then near $P$ the curve is the graph of a differentiable function $y(x)$.</p>
+    <p class="step">So the method is safe at every point where the formula for $y'$ does not divide by zero. Where the denominator is zero, look at the curve: usually a vertical tangent ($x^2 + y^2 = 25$ at $(5,0)$), sometimes a crossing (the folium at $(0,0)$, where the formula gives $\frac00$).</p>
+    <p class="step note">Not examinable. The examinable part is the recipe on the previous slide, and checking that the point lies on the curve before you use it.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Implicit differentiation · quick check</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Think 1 min alone → pair 1 min → vote",
+ "questions": [
+  {"q": "Differentiating $x^2 + y^2 = 25$, a student writes $2x + 2y = 0$, so $y' = -1$. What went wrong?", "options": ["Nothing: the slope is $-1$ everywhere", "$y^2$ was differentiated as if $y$ were $x$: the factor $y'$ is missing", "The derivative of $25$ should be $25$", "You cannot differentiate an equation"], "answer": 1,
+   "why": "$(y^2)' = 2y\\,y'$ by the chain rule. Then $y' = -\\frac{x}{y}$, which changes from point to point."},
+  {"q": "$\\dfrac{d}{dx}(x\\,y) =$", "options": ["$y'$", "$x\\,y'$", "$y + x\\,y'$", "$1\\cdot y'$"], "answer": 2,
+   "why": "A product of two functions of $x$: $(x)'\\,y + x\\,(y)' = y + x\\,y'$."},
+  {"q": "On $x^2 + y^2 = 25$, where is the tangent horizontal?", "options": ["at $(\\pm5, 0)$", "at $(0, \\pm5)$", "at $(\\pm\\frac{5}{\\sqrt2}, \\pm\\frac{5}{\\sqrt2})$", "nowhere"], "answer": 1,
+   "why": "$y' = -\\frac{x}{y} = 0$ when $x = 0$, so $y = \\pm 5$. At $(\\pm5, 0)$ the tangent is vertical."}
+ ]}
+</script>
+    </div>
+    <p class="note">If more than a third of the room chose a wrong option for the first question, redo the circle on the board with the student who chose it explaining why it looked right.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Implicit differentiation</div>
+    <h2>Activity A: implicit differentiation</h2>
+    <div class="box act">
+      <div class="tag">Activity A · pairs · 9 min</div>
+      <p>Sheet 6, Question 3. Find $y'$; where a point is given, check first that it is on the curve, then give the slope and the tangent line.</p>
+      <ol class="problems">
+        <li>$x^2 + y^2 = 25$ at $(3, 4)$: the tangent line.</li>
+        <li>$x^2 + xy + y^2 = 7$ at $(1, 2)$.</li>
+        <li>$y^3 + y = x$; the slope at $(2, 1)$.</li>
+        <li>$e^y = x$. Solve for $y'$ and express it in terms of $x$. Which function is $y$?</li>
+        <li>$xy = 1$, implicitly; then explicitly with $y = \frac1x$. Compare.</li>
+        <li>Fast pairs: $x^{2/3} + y^{2/3} = 4$ at $(2\sqrt2, 2\sqrt2)$.</li>
+      </ol>
+      <div data-widget="timer" data-min="9" data-label="Activity A"></div>
+    </div>
+    <details class="hint"><summary>Hint card (turn over only when stuck)</summary>
+      <p>Write $y'$ next to every term that contains $y$ <em>before</em> you simplify. In 2, the middle term is a product: $(xy)' = y + xy'$. In 4, $(e^y)' = e^y\,y'$, and $e^y = x$.</p>
+    </details>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$y' = -\frac xy = -\frac34$; $y = 4 - \frac34(x - 3)$, i.e. $3x + 4y = 25$.</li>
+        <li>$1 + 2 + 4 = 7$ ✓. $2x + y + xy' + 2yy' = 0$, $y' = -\frac{2x+y}{x+2y} = -\frac45$; $y = 2 - \frac45(x-1)$.</li>
+        <li>$1 + 1 = 2$ ✓. $3y^2y' + y' = 1$, $y' = \frac{1}{3y^2+1} = \frac14$.</li>
+        <li>$e^y y' = 1$, $y' = \frac{1}{e^y} = \frac1x$. Here $y = \ln x$: we re-derived $(\ln x)' = \frac1x$.</li>
+        <li>$y + xy' = 0$, $y' = -\frac yx = -\frac{1}{x^2}$; explicitly $(x^{-1})' = -x^{-2}$. Same.</li>
+        <li>$\frac23x^{-1/3} + \frac23y^{-1/3}y' = 0$, $y' = -\left(\frac yx\right)^{1/3} = -1$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 03 INVERSE -->
+<section class="slide" id="inverse">
+  <div class="col">
+    <div class="eyebrow">03 · Inverse functions <span class="lvl core">★ core</span></div>
+    <h2>The slope of an inverse function</h2>
+    <div data-widget="predict" data-target="invwid" data-options="$2$|$\tfrac12$|$-2$|it depends on more than $f'(a)$" data-answer="1"
+         data-explain="The graph of $f^{-1}$ is the graph of $f$ mirrored in $y = x$. Mirroring swaps rise and run, so the slope $\frac{\text{rise}}{\text{run}} = 2$ becomes $\frac{\text{run}}{\text{rise}} = \frac12$.">
+      $f$ has an inverse, $f(a) = b$ and $f'(a) = 2$. What is the slope of $f^{-1}$ at $b$?
+    </div>
+    <div id="invwid">
+      <div class="widget" data-widget="invslope"></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Inverse functions <span class="lvl core">★ core</span></div>
+    <h2>Derivative of an inverse function</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · inverse function rule</div>
+      <p>Let $f$ be differentiable and invertible near $a$, with $b = f(a)$ and $f'(a) \ne 0$. Then $f^{-1}$ is differentiable at $b$ and
+      $$\big(f^{-1}\big)'(b) = \frac{1}{f'(a)} = \frac{1}{f'\big(f^{-1}(b)\big)}.$$</p>
+    </div>
+    <p class="step"><b>Why (assuming $f^{-1}$ is differentiable).</b> $f\big(f^{-1}(x)\big) = x$ for every $x$ near $b$. Differentiate both sides with the chain rule:
+    $$f'\big(f^{-1}(x)\big)\cdot\big(f^{-1}\big)'(x) = 1 \quad\Longrightarrow\quad \big(f^{-1}\big)'(x) = \frac{1}{f'\big(f^{-1}(x)\big)}.$$</p>
+    <p class="step"><b>Example.</b> $\ln$ is the inverse of $e^x$: $\ (\ln)'(x) = \dfrac{1}{e^{\ln x}} = \dfrac1x$. Our third proof of this fact, after Session 5 and Activity A, item 4.</p>
+    <p class="step"><b>Watch the point.</b> The slope of $f^{-1}$ at $b$ is $1/f'(a)$ at the <em>mirror</em> point $a = f^{-1}(b)$, not $1/f'(b)$. And if $f'(a) = 0$, as for $x^3$ at $0$, the inverse $\sqrt[3]{x}$ has a vertical tangent at $0$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Inverse functions <span class="lvl core">★ core</span></div>
+    <h2>Inverse trigonometric functions</h2>
+    <p>$\sin$ is not one-to-one, so we restrict it to an interval where it is, and invert there:</p>
+    <table class="rules">
+      <tr><td>function</td><td>restricted to</td><td>inverse</td><td>domain of the inverse</td><td>values of the inverse</td></tr>
+      <tr class="step"><td>$\sin x$</td><td>$[-\frac\pi2, \frac\pi2]$</td><td>$\arcsin x$</td><td>$[-1, 1]$</td><td>$[-\frac\pi2, \frac\pi2]$</td></tr>
+      <tr class="step"><td>$\cos x$</td><td>$[0, \pi]$</td><td>$\arccos x$</td><td>$[-1, 1]$</td><td>$[0, \pi]$</td></tr>
+      <tr class="step"><td>$\tan x$</td><td>$(-\frac\pi2, \frac\pi2)$</td><td>$\arctan x$</td><td>$\mathbb{R}$</td><td>$(-\frac\pi2, \frac\pi2)$</td></tr>
+    </table>
+    <p class="step">$\arcsin x$ is “the angle in $[-\frac\pi2, \frac\pi2]$ whose sine is $x$”: $\arcsin\frac12 = \frac\pi6$, $\arctan 1 = \frac\pi4$, $\arccos(-1) = \pi$. But $\arcsin\big(\sin\frac{3\pi}{4}\big) = \frac\pi4$, not $\frac{3\pi}4$.</p>
+    <p class="step note">Notation trap: $\sin^{-1}x$ means $\arcsin x$, but $\sin^2 x$ means $(\sin x)^2$. And $\sin^{-1} x \ne \dfrac{1}{\sin x}$. We write $\arcsin$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Inverse functions <span class="lvl core">★ core</span></div>
+    <h2>$(\arcsin x)'$ by implicit differentiation</h2>
+    <p class="step">Let $y = \arcsin x$ for $-1 &lt; x &lt; 1$. Then $\sin y = x$ with $y \in (-\frac\pi2, \frac\pi2)$. Differentiate implicitly:
+    $$\cos y\cdot y' = 1 \quad\Longrightarrow\quad y' = \frac{1}{\cos y}.$$</p>
+    <p class="step">Express $\cos y$ in $x$: $\cos^2 y = 1 - \sin^2 y = 1 - x^2$, and $\cos y &gt; 0$ for $y \in (-\frac\pi2, \frac\pi2)$, so $\cos y = +\sqrt{1 - x^2}$:
+    $$(\arcsin x)' = \frac{1}{\sqrt{1 - x^2}}.$$</p>
+    <p class="step"><b>Your turn, 2 minutes in pairs:</b> $y = \arctan x$, so $\tan y = x$. Find $y'$ in terms of $x$. (Hint: $\sec^2 y = 1 + \tan^2 y$.)</p>
+    <p class="step">$\sec^2 y\cdot y' = 1$, so $y' = \dfrac{1}{\sec^2 y} = \dfrac{1}{1 + \tan^2 y} = \dfrac{1}{1 + x^2}$.</p>
+    <table class="rules step">
+      <tr><td>$f(x)$</td><td>$\arcsin x$</td><td>$\arccos x$</td><td>$\arctan x$</td></tr>
+      <tr><td>$f'(x)$</td><td>$\dfrac{1}{\sqrt{1-x^2}}\ \ (|x| &lt; 1)$</td><td>$-\dfrac{1}{\sqrt{1-x^2}}\ \ (|x| &lt; 1)$</td><td>$\dfrac{1}{1+x^2}$</td></tr>
+    </table>
+    <p class="step note">$(\arccos x)' = -(\arcsin x)'$ because $\arcsin x + \arccos x = \frac\pi2$ (Workshop, Question 7). CS: <code>atan2(y, x)</code> in every graphics and robotics library is $\arctan$ made to return the angle in the right quadrant.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Inverse functions · quick check</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Vote, show the distribution, then click",
+ "questions": [
+  {"q": "$f(x) = x^5 + x + 1$ is invertible, and $f(1) = 3$. $(f^{-1})'(3) =$", "options": ["$\\frac{1}{f'(3)} = \\frac{1}{406}$", "$\\frac{1}{f'(1)} = \\frac16$", "$f'(1) = 6$", "$\\frac{1}{f(3)}$"], "answer": 1,
+   "why": "$f'(x) = 5x^4 + 1$, so $f'(1) = 6$. The slope of the inverse at $b = 3$ uses $f'$ at the mirror point $a = 1$."},
+  {"q": "$\\dfrac{d}{dx}\\arctan(2x) =$", "options": ["$\\dfrac{1}{1+4x^2}$", "$\\dfrac{2}{1+4x^2}$", "$\\dfrac{2}{1+2x^2}$", "$\\dfrac{2}{\\sqrt{1-4x^2}}$"], "answer": 1,
+   "why": "Chain rule: $\\frac{1}{1+(2x)^2}\\cdot 2$."},
+  {"q": "$\\sin^{-1}x$ means…", "options": ["$\\dfrac{1}{\\sin x}$", "$\\arcsin x$", "$\\sin(x^{-1})$", "$-\\sin x$"], "answer": 1,
+   "why": "The inverse function. $\\frac{1}{\\sin x} = \\csc x$ is a different function: its derivative is $-\\csc x\\cot x$."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Inverse functions</div>
+    <h2>Activity B: inverse trigonometric functions</h2>
+    <div class="box act">
+      <div class="tag">Activity B · pairs · 8 min</div>
+      <p>Sheet 6, Question 4. Chain rule with the new blocks. Check each one in the checker of §06 (it knows <code>arcsin</code>, <code>arccos</code>, <code>arctan</code>).</p>
+      <ol class="problems">
+        <li>$\arctan(x^2)$</li>
+        <li>$\arcsin(3x)$</li>
+        <li>$x\arctan x$</li>
+        <li>$\arccos(\sqrt x)$, $0 &lt; x &lt; 1$</li>
+        <li>$\arctan\frac1x$ for $x &gt; 0$. Compare with $(\arctan x)'$: what do you conclude?</li>
+        <li>The tangent line to $y = \arctan x$ at $x = 1$.</li>
+      </ol>
+      <div data-widget="timer" data-min="8" data-label="Activity B"></div>
+    </div>
+    <details class="hint"><summary>Hint card</summary>
+      <p>Outer function first, with the inside untouched: $(\arctan u)' = \frac{u'}{1+u^2}$, $(\arcsin u)' = \frac{u'}{\sqrt{1-u^2}}$. In 5, simplify $\frac{1}{1 + 1/x^2}$ by multiplying top and bottom by $x^2$.</p>
+    </details>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$\frac{2x}{1+x^4}$.</li>
+        <li>$\frac{3}{\sqrt{1-9x^2}}$ for $|x| &lt; \frac13$.</li>
+        <li>$\arctan x + \frac{x}{1+x^2}$.</li>
+        <li>$-\frac{1}{\sqrt{1-x}}\cdot\frac{1}{2\sqrt x} = -\frac{1}{2\sqrt{x(1-x)}}$.</li>
+        <li>$\frac{1}{1+1/x^2}\cdot\left(-\frac{1}{x^2}\right) = -\frac{1}{x^2+1}$: the opposite of $(\arctan x)'$. So $\arctan x + \arctan\frac1x$ has derivative $0$ on $(0, \infty)$: it is constant, equal to its value at $1$, $\frac\pi4 + \frac\pi4 = \frac\pi2$.</li>
+        <li>$y = \frac\pi4 + \frac12(x - 1)$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 04 LOG DIFF -->
+<section class="slide" id="logdiff">
+  <div class="col">
+    <div class="eyebrow">04 · Logarithmic differentiation <span class="lvl core">★ core</span></div>
+    <h2>$x^x$: neither a power nor an exponential</h2>
+    <p>The power rule needs a constant exponent; the exponential rule needs a constant base. $x^x$ has neither. Take logarithms first: they turn exponents into factors.</p>
+    <p class="step">$y = x^x$ with $x &gt; 0$. Then $\ln y = x\ln x$. Differentiate implicitly (left: chain rule; right: product rule):
+    $$\frac{y'}{y} = 1\cdot\ln x + x\cdot\frac1x = \ln x + 1.$$</p>
+    <p class="step">Multiply by $y$: $\qquad (x^x)' = x^x(\ln x + 1).$ The opening vote: the third option.</p>
+    <p class="step"><b>Look at the two wrong options:</b> the power rule gives $x\cdot x^{x-1} = x^x$, the exponential rule gives $x^x\ln x$. Their <b>sum</b> is the right answer.</p>
+    <p class="step">Not a coincidence: $x^x$ depends on $x$ through the base <em>and</em> the exponent, and each dependence contributes one term (Sheet 6, Question 8).</p>
+    <p class="step note">Same result without logarithms of $y$: $x^x = e^{x\ln x}$, so $(x^x)' = e^{x\ln x}(\ln x + 1)$. Logarithmic differentiation is the chain rule in disguise.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Logarithmic differentiation <span class="lvl core">★ core</span></div>
+    <h2>The method, and a second use: long products</h2>
+    <div class="box">
+      <div class="tag">Recipe · logarithmic differentiation</div>
+      <ol>
+        <li class="step">Take $\ln$ of both sides (for $y &gt; 0$; otherwise use $\ln|y|$, see below).</li>
+        <li class="step">Simplify with the log rules: products → sums, quotients → differences, powers → factors.</li>
+        <li class="step">Differentiate implicitly: the left side gives $\dfrac{y'}{y}$.</li>
+        <li class="step">Multiply by $y$, and write $y$ back as the original formula.</li>
+      </ol>
+    </div>
+    <p class="step"><b>Products and quotients.</b> $y = \dfrac{x^3(x^2+1)^4}{\sqrt{2x+1}}$, $x &gt; 0$:
+    $$\ln y = 3\ln x + 4\ln(x^2+1) - \tfrac12\ln(2x+1) \;\Longrightarrow\; y' = \frac{x^3(x^2+1)^4}{\sqrt{2x+1}}\left(\frac3x + \frac{8x}{x^2+1} - \frac{1}{2x+1}\right).$$
+    One line, instead of a quotient rule with a product rule inside.</p>
+    <p class="step"><b>Negative values.</b> For $x &lt; 0$: $\ln|x| = \ln(-x)$ and $\big(\ln(-x)\big)' = \frac{-1}{-x} = \frac1x$. So $(\ln|x|)' = \frac1x$ for every $x \ne 0$, and the method works with $\ln|y|$ wherever $y \ne 0$.</p>
+    <p class="step note">CS: machine-learning code maximises $\ln$(likelihood) instead of the likelihood: a product of thousands of probabilities becomes a sum, which is easier to differentiate and does not underflow to $0$ in floating point.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Logarithmic differentiation · spot the mistake</div>
+    <div class="widget classify" data-widget="classify">
+<script type="application/json">
+{"title": "Correct or not? (x > 0)",
+ "head": "Claim",
+ "cols": [
+  {"key": "tf", "label": "Correct?", "opts": [["", "—"], ["yes", "correct"], ["no", "wrong"]]}
+ ],
+ "rows": [
+  {"tex": "(x^x)' = x\\cdot x^{x-1}", "tf": "no"},
+  {"tex": "(2^x)' = 2^x\\ln 2", "tf": "yes"},
+  {"tex": "(x^2)' = x^2\\ln x", "tf": "no"},
+  {"tex": "(x^{\\sin x})' = x^{\\sin x}\\left(\\cos x\\ln x + \\tfrac{\\sin x}{x}\\right)", "tf": "yes"},
+  {"tex": "y = x^x \\Rightarrow \\ln y = (\\ln x)^x", "tf": "no"},
+  {"tex": "(\\ln|x|)' = \\tfrac1x \\text{ for all } x \\ne 0", "tf": "yes"}
+ ]}
+</script>
+    </div>
+    <p class="note">For each wrong claim, say which rule was misused. Row 5: $\ln(x^x) = x\ln x$; the exponent comes down as a factor.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · Logarithmic differentiation</div>
+    <h2>Activity C: logarithmic differentiation</h2>
+    <div class="box act">
+      <div class="tag">Activity C · groups of 3 · 8 min</div>
+      <p>Sheet 6, Question 5. Scribe writes; skeptic asks “why may we take $\ln$ here?”; checker types the result into the checker of §06 (write $x^x$ as <code>x^x</code>).</p>
+      <ol class="problems">
+        <li>$y = x^x$: the tangent line at $x = 1$.</li>
+        <li>$y = x^{1/x}$. Where is the tangent horizontal?</li>
+        <li>$y = x^{\ln x}$</li>
+        <li>$y = \dfrac{x^3(x^2+1)^4}{\sqrt{2x+1}}$: only $\dfrac{y'}{y}$.</li>
+        <li>Show that $(\ln|x|)' = \frac1x$ for $x &lt; 0$.</li>
+      </ol>
+      <div data-widget="timer" data-min="8" data-label="Activity C"></div>
+    </div>
+    <details class="hint"><summary>Hint card</summary>
+      <p>In 2, $\ln y = \frac{\ln x}{x}$: use the quotient rule on the right. In 3, $\ln y = \ln x\cdot\ln x = (\ln x)^2$.</p>
+    </details>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$y' = x^x(\ln x + 1)$; $y(1) = 1$, $y'(1) = 1$: $y = x$.</li>
+        <li>$\frac{y'}{y} = \frac{1 - \ln x}{x^2}$, so $y' = x^{1/x}\,\frac{1-\ln x}{x^2}$. Horizontal where $\ln x = 1$: $x = e$, at height $e^{1/e} \approx 1.445$.</li>
+        <li>$\frac{y'}{y} = \frac{2\ln x}{x}$, $y' = 2x^{\ln x}\frac{\ln x}{x} = 2\ln x\cdot x^{\ln x - 1}$.</li>
+        <li>$\frac{y'}{y} = \frac3x + \frac{8x}{x^2+1} - \frac{1}{2x+1}$.</li>
+        <li>$\ln|x| = \ln(-x)$, derivative $\frac{1}{-x}\cdot(-1) = \frac1x$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 05 HIGHER -->
+<section class="slide" id="higher">
+  <div class="col">
+    <div class="eyebrow">05 · Higher derivatives <span class="lvl core">★ core</span></div>
+    <h2>Derivatives of derivatives</h2>
+    <p>$f'$ is a function, so it may have a derivative of its own: the <b>second derivative</b> $f'' = (f')'$. Then $f''' = (f'')'$, and in general $f^{(n)}$, the derivative taken $n$ times ($f^{(0)} = f$).</p>
+    <table class="rules">
+      <tr><td>Lagrange</td><td>$f'$</td><td>$f''$</td><td>$f'''$</td><td>$f^{(4)}$</td><td>$f^{(n)}$</td></tr>
+      <tr class="step"><td>Leibniz</td><td>$\dfrac{dy}{dx}$</td><td>$\dfrac{d^2y}{dx^2}$</td><td>$\dfrac{d^3y}{dx^3}$</td><td>$\dfrac{d^4y}{dx^4}$</td><td>$\dfrac{d^ny}{dx^n}$</td></tr>
+    </table>
+    <p class="step"><b>Motion.</b> Position $s(t)$, velocity $v = s'$, acceleration $a = v' = s''$, jerk $j = a' = s'''$.</p>
+    <p class="step">Example: for $s(t) = t^3 - 6t^2 + 9t$ (metres, seconds): $v = 3t^2 - 12t + 9 = 3(t-1)(t-3)$, $a = 6t - 12$, $j = 6$. The particle stops at $t = 1$ and $t = 3$; its acceleration changes sign at $t = 2$.</p>
+    <p class="step"><b>Meaning.</b> $f''$ is the rate of change of the slope. $f'' &gt; 0$: the slope increases as $x$ increases. Session 8 turns this into a tool for sketching graphs; Session 10 builds Taylor polynomials from all the $f^{(n)}(a)$.</p>
+    <p class="step note">Engineers limit the jerk, not only the acceleration: a lift or a train whose acceleration jumps feels like a kick. Smooth motion planning in robotics minimises jerk (Sheet 6, Question 10).</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · Higher derivatives <span class="lvl core">★ core</span></div>
+    <div data-widget="predict" data-target="towerwid" data-options="$\sin x$|$-\sin x$|$\cos x$|$-\cos x$" data-answer="0"
+         data-explain="$\sin \to \cos \to -\sin \to -\cos \to \sin$: the derivatives repeat with period 4.">
+      $f(x) = \sin x$. What is $f^{(4)}(x)$?
+    </div>
+    <div id="towerwid">
+      <div class="widget" data-widget="dtower"></div>
+      <p class="note">For each function, step $n$ up by one and predict before you tick “show the formula”. Then guess a formula for every $n$; “General formula” checks it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · Higher derivatives</div>
+    <h2>Patterns, and $y''$ for implicit curves</h2>
+    <ul>
+      <li class="step">$\sin$: period 4. So $\sin^{(2026)} x = \sin^{(2)}x = -\sin x$, since $2026 = 4\cdot506 + 2$.</li>
+      <li class="step">$e^{kx}$: $\big(e^{kx}\big)^{(n)} = k^n e^{kx}$. Each derivative multiplies by $k$.</li>
+      <li class="step">Polynomial of degree $d$: each derivative lowers the degree by 1, so $f^{(d)}$ is a constant and $f^{(d+1)} = 0$.</li>
+      <li class="step">$\dfrac1x$: $\big(x^{-1}\big)^{(n)} = (-1)^n\,n!\,x^{-n-1}$. Factorials appear: $-1 \cdot -2 \cdot -3 \cdots$.</li>
+    </ul>
+    <p class="step"><b>Implicit curves.</b> On $x^2 + y^2 = 25$ we found $y' = -\frac xy$. Differentiate again (quotient rule, and $y$ is still $y(x)$):
+    $$y'' = -\frac{1\cdot y - x\,y'}{y^2} = -\frac{y + x\cdot\frac xy}{y^2} = -\frac{y^2 + x^2}{y^3} = -\frac{25}{y^3}.$$
+    On the upper half ($y &gt; 0$) $y'' &lt; 0$: the slope decreases, the arc bends down. On the lower half it bends up.</p>
+    <p class="step note">Use the equation of the curve to simplify: $x^2 + y^2 = 25$ turned the numerator into a constant.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · Higher derivatives <span class="lvl deep">◆ deeper</span></div>
+    <h2>Second derivatives on a computer</h2>
+    <p>Session 4 approximated $f'(x)$ by the difference quotient. The same idea, twice, gives the <b>second difference</b>:
+    $$f''(x) \approx \frac{\dfrac{f(x+h) - f(x)}{h} - \dfrac{f(x) - f(x-h)}{h}}{h} = \frac{f(x+h) - 2f(x) + f(x-h)}{h^2}.$$</p>
+    <p class="step">For $f = \sin$ at $x = 1$ (true value $-\sin 1 \approx -0.841471$), the error is:</p>
+    <table class="rules step">
+      <tr><td>$h$</td><td>$10^{-1}$</td><td>$10^{-2}$</td><td>$10^{-3}$</td><td>$10^{-4}$</td><td>$10^{-5}$</td><td>$10^{-6}$</td><td>$10^{-7}$</td><td>$10^{-8}$</td></tr>
+      <tr><td>error</td><td>$7\cdot10^{-4}$</td><td>$7\cdot10^{-6}$</td><td>$7\cdot10^{-8}$</td><td>$3\cdot10^{-9}$</td><td>$8\cdot10^{-7}$</td><td>$8\cdot10^{-5}$</td><td>$9\cdot10^{-3}$</td><td>$0.27$</td></tr>
+    </table>
+    <p class="step">First the error shrinks like $h^2$; then it explodes. In floating point, $f(x+h) - 2f(x) + f(x-h)$ loses almost all its digits (about $10^{-16}$ relative error each), and dividing by $h^2$ magnifies that loss. Best $h$ here: about $10^{-4}$, worse than for $f'$. Homework Question 10(e) asks you to see it yourself.</p>
+    <p class="step note">This is why autodiff (Session 5) is preferred in practice: nesting dual numbers gives exact $f''$ with no $h$ at all.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · Higher derivatives</div>
+    <h2>Activity D: higher derivatives</h2>
+    <div class="box act">
+      <div class="tag">Activity D · pairs · 6 min</div>
+      <p>Sheet 6, Question 6. One computes, the other predicts the next derivative before it is written.</p>
+      <ol class="problems">
+        <li>$f(x) = x^4 - 3x^2 + 2$: $f'$, $f''$, $f'''$, $f^{(4)}$, $f^{(5)}$.</li>
+        <li>$f(x) = e^{-3x}$: $f^{(n)}(x)$ for every $n$.</li>
+        <li>$f(x) = \cos x$: $f^{(99)}(x)$.</li>
+        <li>$s(t) = t^3 - 6t^2 + 9t$: when is the particle at rest? When is $a = 0$?</li>
+        <li>Fast pairs: $y''$ on $x^2 - y^2 = 1$, in terms of $y$ only.</li>
+      </ol>
+      <div data-widget="timer" data-min="6" data-label="Activity D"></div>
+    </div>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$4x^3 - 6x$, $12x^2 - 6$, $24x$, $24$, $0$.</li>
+        <li>$(-3)^n e^{-3x}$.</li>
+        <li>$99 = 4\cdot24 + 3$: $\cos''' x = \sin x$.</li>
+        <li>$v = 3(t-1)(t-3) = 0$ at $t = 1, 3$; $a = 6t - 12 = 0$ at $t = 2$.</li>
+        <li>$y' = \frac xy$; $y'' = \frac{y - xy'}{y^2} = \frac{y^2 - x^2}{y^3} = -\frac{1}{y^3}$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 06 WORKSHOP -->
+<section class="slide" id="workshop">
+  <div class="col">
+    <div class="eyebrow">06 · Workshop</div>
+    <h2>Workshop: choose the method, then compute</h2>
+    <p>Sheet 6, Questions 7–8, in groups of 3 at the boards. For each item decide first: <b>rules</b>, <b>implicit</b>, <b>inverse function</b> or <b>logarithmic</b>? Hint cards are below; turn one over only after the group has tried for two minutes. Groups that finish: the Challenge items.</p>
+    <div class="widget" data-widget="derivcheck" data-f="arctan(e^x)" data-lo="-3" data-hi="3"></div>
+    <p class="note">The checker takes <code>arcsin</code>, <code>arccos</code>, <code>arctan</code> and variable exponents such as <code>x^x</code> or <code>(1+1/x)^x</code>. It cannot check implicit derivatives: for those, check the point first and compare slopes with the widget of §01.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">06 · Workshop</div>
+    <h2>Hint cards</h2>
+    <details class="hint"><summary>Q7(a) $\arctan(e^x)$</summary><p>Outer $\arctan$, inner $e^x$: $\frac{1}{1+u^2}\cdot u'$.</p></details>
+    <details class="hint"><summary>Q7(b) $x^2y + y^3 = 10$</summary><p>$x^2y$ is a product: $(x^2y)' = 2xy + x^2y'$. Check that $(1,2)$ is on the curve first.</p></details>
+    <details class="hint"><summary>Q7(c) $\left(1 + \frac1x\right)^x$</summary><p>Variable base and exponent: take $\ln$. $\ln y = x\ln\left(1+\frac1x\right)$; the derivative of $\ln\left(1 + \frac1x\right)$ needs the chain rule. Remember Session 1: what is the limit of this as $x \to \infty$?</p></details>
+    <details class="hint"><summary>Q7(d) $\arcsin x + \arccos x$</summary><p>Differentiate. A function with derivative $0$ on an interval is constant (proved in Session 7); find the constant at $x = 0$.</p></details>
+    <details class="hint"><summary>Q7(e) $x\,e^x$</summary><p>Compute $f'$, $f''$, $f'''$ and keep $e^x$ factored out. What changes from one to the next?</p></details>
+    <details class="hint"><summary>Q7(f) horizontal and vertical tangents</summary><p>Horizontal: numerator of $y'$ equal to $0$; then substitute into the curve's equation. Vertical: denominator equal to $0$.</p></details>
+    <details class="hint"><summary>Q8(a) inverse of $x^5 + x + 1$</summary><p>Do not try to find $f^{-1}$. Find $a$ with $f(a) = 3$ by trying small integers; then use $1/f'(a)$.</p></details>
+  </div>
+</section>
+
+<!-- ================================================================ 07 WRAP-UP -->
+<section class="slide" id="wrap">
+  <div class="col">
+    <div class="eyebrow">07 · Wrap-up</div>
+    <h2>Today on one slide: the chain rule, four times</h2>
+    <table class="rules">
+      <tr class="step"><td>implicit</td><td>differentiate the equation; every $y$-term gets a factor $y'$</td><td>$x^2 + y^2 = 25 \Rightarrow y' = -\frac xy$</td></tr>
+      <tr class="step"><td>inverse</td><td>$\big(f^{-1}\big)'(b) = \dfrac{1}{f'(a)},\ b = f(a)$</td><td>$(\arcsin x)' = \frac{1}{\sqrt{1-x^2}},\ (\arctan x)' = \frac{1}{1+x^2}$</td></tr>
+      <tr class="step"><td>logarithmic</td><td>$\ln y = \dots$, then $\dfrac{y'}{y} = \dots$</td><td>$(x^x)' = x^x(\ln x + 1)$</td></tr>
+      <tr class="step"><td>higher</td><td>$f'' = (f')'$, $f^{(n)}$</td><td>$(e^{kx})^{(n)} = k^ne^{kx}$, $\sin^{(4)} = \sin$</td></tr>
+    </table>
+    <div data-widget="vote" data-key="xx" data-revisit="true" data-options="$x\cdot x^{x-1}$ (power rule)|$x^x\ln x$ (exponential rule)|$x^x(\ln x + 1)$|None of these">
+      Revote: what is the derivative of $x^x$?
+    </div>
+    <details><summary>Solution</summary>
+      <p>$x^x(\ln x + 1)$: the sum of the two “wrong” answers, one for the variable base and one for the variable exponent.</p>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">07 · Wrap-up</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Exit ticket",
+ "questions": [
+  {"q": "On the curve $xy + y^2 = 6$, the slope at $(1, 2)$ is…", "options": ["$-\\frac25$", "$-2$", "$-\\frac12$", "$\\frac25$"], "answer": 0,
+   "why": "$y + xy' + 2yy' = 0$, so $y' = -\\frac{y}{x + 2y} = -\\frac{2}{5}$."},
+  {"q": "$\\dfrac{d}{dx}\\arctan(2x) =$", "options": ["$\\dfrac{1}{1+4x^2}$", "$\\dfrac{2}{1+4x^2}$", "$\\dfrac{2}{1+2x^2}$", "$\\dfrac{2}{\\sqrt{1-4x^2}}$"], "answer": 1,
+   "why": "$\\frac{1}{1+(2x)^2}\\cdot 2$."},
+  {"q": "$(x^{x})'$ at $x = 1$ is…", "options": ["$0$", "$1$", "$e$", "undefined"], "answer": 1,
+   "why": "$x^x(\\ln x + 1) = 1\\cdot(0 + 1) = 1$."},
+  {"q": "$f(x) = e^{-x}$. $f^{(100)}(x) =$", "options": ["$-e^{-x}$", "$e^{-x}$", "$-100\\,e^{-x}$", "$(-1)^{99}e^{-x}$"], "answer": 1,
+   "why": "$(-1)^{100}e^{-x} = e^{-x}$."}
+ ]}
+</script>
+    </div>
+    <p class="note">Homework: Sheet 6, Part C: <b>two mandatory exercises</b> (Questions 9 and 10), each with a Guided and an Open path for (c) and (e). Choose per exercise. Starter code for the (e) parts: <a href="s06lab.py" download>s06lab.py</a>.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 08 PRACTICE -->
+<section class="slide" id="practice">
+  <div class="col">
+    <div class="eyebrow">08 · Practice</div>
+    <h2>Extra practice</h2>
+    <p>Graded work is <b>Sheet 6, Part C</b>. The problems below are optional; check the explicit ones in §06.</p>
+    <ol class="problems">
+      <li>$y' $ for $\sin(x + y) = y$.</li>
+      <li>$y'$ for $e^{xy} = x + y$, and the slope at $(0, 1)$.</li>
+      <li>$\arcsin(e^x)$ for $x &lt; 0$.</li>
+      <li>$(\sin x)^x$ on $(0, \pi)$.</li>
+      <li>$f''(x)$ for $f(x) = x\ln x$ and for $f(x) = \arctan x$.</li>
+      <li>$\dfrac{d^n}{dx^n}\,\ln x$ for every $n \ge 1$.</li>
+    </ol>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$\cos(x+y)(1 + y') = y'$, so $y' = \frac{\cos(x+y)}{1 - \cos(x+y)}$.</li>
+        <li>$e^{xy}(y + xy') = 1 + y'$, $y' = \frac{1 - ye^{xy}}{xe^{xy} - 1}$; at $(0,1)$: $\frac{1-1}{0-1} = 0$.</li>
+        <li>$\frac{e^x}{\sqrt{1 - e^{2x}}}$.</li>
+        <li>$(\sin x)^x\big(\ln\sin x + x\cot x\big)$.</li>
+        <li>$(x\ln x)'' = \frac1x$; $(\arctan x)'' = -\frac{2x}{(1+x^2)^2}$.</li>
+        <li>$(-1)^{n-1}\frac{(n-1)!}{x^n}$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">08 · Practice</div>
+    <h2>Find the flaw</h2>
+    <div class="box ai">
+      <div class="tag">AI-style answer</div>
+      <p><em>Question: find $\frac{d}{dx}\sin^{-1}x$. Answer: $\sin^{-1}x = \frac{1}{\sin x} = (\sin x)^{-1}$, so by the chain rule the derivative is $-(\sin x)^{-2}\cos x = -\frac{\cos x}{\sin^2 x}$. At $x = 0$ it is undefined, so the graph of $\sin^{-1}$ has a vertical asymptote at $0$.</em></p>
+      <p>(a) What does $\sin^{-1}x$ mean? (b) Which function did the answer actually differentiate, and is that computation correct? (c) Give the correct derivative and its value at $0$. (d) Does the graph of $\arcsin$ have a vertical asymptote at $0$? What does it look like there?</p>
+    </div>
+    <details><summary>Answers</summary>
+      <p>(a) $\arcsin x$, the inverse function. (b) It differentiated $\csc x = \frac{1}{\sin x}$, correctly: $-\csc x\cot x$. Wrong function. (c) $\frac{1}{\sqrt{1-x^2}}$, equal to $1$ at $0$. (d) No: $\arcsin$ passes through $(0,0)$ with slope $1$; its tangents become vertical only at the endpoints $x = \pm1$.</p>
+    </details>
+    <footer>
+      <p><b>Further reading.</b> OpenStax, Strang &amp; Herman, <em>Calculus Volume 1</em>, §3.7 (derivatives of inverse functions), §3.8 (implicit differentiation), §3.9 (logarithmic differentiation) and §3.2 (higher-order derivatives) (free). Stewart, <em>Calculus: Early Transcendentals</em>, §3.5–3.6. Paul's Online Notes (Dawkins), “Implicit Differentiation” and “Logarithmic Differentiation”.</p>
+      <p>Math105 Calculus 1 · Harbour.Space University · Andrea Serio · 2026</p>
+    </footer>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

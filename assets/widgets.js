@@ -9,7 +9,9 @@
  * contcheck, bisect, evt (continuity, IVT and EVT); for derivatives:
  * secant, slopetrace, zoomlin, numdiff; timer (countdown for activities);
  * for differentiation rules: prodrect, chainlines, expbase, sinnudge,
- * derivcheck, autodiff (expression parser + dual-number differentiation).
+ * derivcheck, autodiff (expression parser + dual-number differentiation);
+ * Session 6: implicit (implicit curves and tangents), invslope (inverse
+ * functions mirrored in y = x), dtower (higher derivatives).
  *
  * Step-by-step reveal (projector mode only): elements with class="step"
  * inside a slide stay hidden until the next n / → / PageDown, in document
@@ -851,6 +853,17 @@
           pen = true;
         }
         s('path', { d, class: 'curve' + (c.cls ? ' ' + c.cls : '') }, area);
+      }
+      // parametric paths: pts = [[x, y], ...]; a null entry lifts the pen
+      for (const P of o.paths || []) {
+        let d = '';
+        let pen = false;
+        for (const pt of P.pts) {
+          if (!pt || !isFinite(pt[0]) || !isFinite(pt[1])) { pen = false; continue; }
+          d += (pen ? 'L' : 'M') + X(pt[0]).toFixed(1) + ' ' + Y(pt[1]).toFixed(1);
+          pen = true;
+        }
+        s('path', { d, class: 'curve' + (P.cls ? ' ' + P.cls : '') }, area);
       }
       for (const [x, y] of o.holes || []) s('circle', { cx: X(x), cy: Y(y), r: 5.5, class: 'hole' }, area);
       for (const [x, y] of o.dots || []) s('circle', { cx: X(x), cy: Y(y), r: 5.5, class: 'dot' }, area);
@@ -1794,8 +1807,13 @@
     ln:   { f: Math.log, d: (u) => 1 / u, tex: '\\ln', ut: '\\ln u', dt: '\\tfrac{1}{u}' },
     sqrt: { f: Math.sqrt, d: (u) => 0.5 / Math.sqrt(u), tex: '\\sqrt', ut: '\\sqrt u', dt: '\\tfrac{1}{2\\sqrt u}' },
     abs:  { f: Math.abs, d: (u) => (u === 0 ? NaN : Math.sign(u)), tex: '', ut: '|u|', dt: '\\operatorname{sgn} u' },
+    // Session 6: inverse trigonometric functions (also typed asin, acos, atan)
+    arcsin: { f: Math.asin, d: (u) => 1 / Math.sqrt(1 - u * u), tex: '\\arcsin', ut: '\\arcsin u', dt: '\\tfrac{1}{\\sqrt{1-u^2}}' },
+    arccos: { f: Math.acos, d: (u) => -1 / Math.sqrt(1 - u * u), tex: '\\arccos', ut: '\\arccos u', dt: '-\\tfrac{1}{\\sqrt{1-u^2}}' },
+    arctan: { f: Math.atan, d: (u) => 1 / (1 + u * u), tex: '\\arctan', ut: '\\arctan u', dt: '\\tfrac{1}{1+u^2}' },
   };
-  const NAMES = [...Object.keys(FN), 'log', 'pi', 'x', 'e'].sort((a, b) => b.length - a.length);
+  const FN_ALIAS = { log: 'ln', asin: 'arcsin', acos: 'arccos', atan: 'arctan' };
+  const NAMES = [...Object.keys(FN), ...Object.keys(FN_ALIAS), 'pi', 'x', 'e'].sort((a, b) => b.length - a.length);
 
   function tokenize(src) {
     const str = src.replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/π/g, 'pi').replace(/\*\*/g, '^');
@@ -1879,7 +1897,7 @@
       if (tk.v === 'x') return { k: 'x' };
       if (tk.v === 'pi') return { k: 'const', name: 'pi', v: Math.PI };
       if (tk.v === 'e') return { k: 'const', name: 'e', v: Math.E };
-      const name = tk.v === 'log' ? 'ln' : tk.v;
+      const name = FN_ALIAS[tk.v] || tk.v;
       if (eat('(')) return { k: 'fn', name, a: closing(expr()) };
       return { k: 'fn', name, a: power() };
     }
@@ -2432,7 +2450,7 @@
       default:
         if (!hasX(n.b)) return `\\text{power + chain: } (u^{c})' = c\\,u^{c-1}\\,u' = ${nfp(B[0])}\\cdot ${nfp(A[0])}^{${nf(B[0] - 1)}}\\cdot ${nfp(A[1])} = ${nf(d)}`;
         if (!hasX(n.a)) return `\\text{exponential + chain: } (b^{w})' = b^{w}\\ln b\\cdot w' = ${nf(v)}\\cdot \\ln ${nfp(A[0])}\\cdot ${nfp(B[1])} = ${nf(d)}`;
-        return `(u^{w})' = u^{w}\\Big(w'\\ln u + \\frac{w\\,u'}{u}\\Big) = ${nf(d)}\\quad\\text{(Session 6)}`;
+        return `\\text{logarithmic differentiation: } (u^{w})' = u^{w}\\Big(w'\\ln u + \\frac{w\\,u'}{u}\\Big) = ${nf(d)}`;
     }
   }
 
@@ -2553,11 +2571,384 @@
   }
 
   // ------------------------------------------------------------------ boot
+  // ============================================================ Session 6
+  // Implicit curves, inverse functions, higher derivatives.
+
+  // A view [x0, x1, y0, y1] with equal scales on both axes for a makeFPlot
+  // of size W × H (margins as in makeFPlot), centred at (cx, cy).
+  function eqView(cx, cy, yHalf, W, H) {
+    const pw = W - 68;
+    const ph = H - 42;
+    const xHalf = (yHalf * pw) / ph;
+    return [cx - xHalf, cx + xHalf, cy - yHalf, cy + yHalf];
+  }
+
+  // data coordinates of a pointer event on a makeFPlot
+  function plotCoords(plot, view, ev) {
+    const r = plot.svg.getBoundingClientRect();
+    const vb = plot.svg.viewBox.baseVal;
+    const px = ((ev.clientX - r.left) / r.width) * vb.width;
+    const py = ((ev.clientY - r.top) / r.height) * vb.height;
+    const [x0, x1, y0, y1] = view;
+    return [x0 + ((px - plot.X(x0)) / (plot.X(x1) - plot.X(x0))) * (x1 - x0),
+      y0 + ((py - plot.Y(y0)) / (plot.Y(y1) - plot.Y(y0))) * (y1 - y0)];
+  }
+
+  // ------------------------------------------------------------ implicit
+  // A curve F(x, y) = 0 traced by a parameter t; move P along it, see the
+  // tangent, record (x, y, slope) and look for the rule before it is shown.
+  // gx, gy: the partial derivatives (used only to draw the tangent; the
+  // formula is never shown until “Show the rule”).
+  const IMPL = {
+    circle: { label: 'circle x² + y² = 25', tex: 'x^2 + y^2 = 25', periodic: true, t: [0, 2 * Math.PI], t0: 0.93,
+      P: (t) => [5 * Math.cos(t), 5 * Math.sin(t)], gx: (x) => 2 * x, gy: (x, y) => 2 * y, yHalf: 6.5,
+      rule: '\\frac{dy}{dx} = -\\frac{x}{y}', rf: (x, y) => -x / y },
+    ellipse: { label: 'tilted ellipse x² + xy + y² = 7', tex: 'x^2 + xy + y^2 = 7', periodic: true, t: [0, 2 * Math.PI], t0: 1.1,
+      P: (t) => { const c = Math.cos(t); const s = Math.sin(t); const r = Math.sqrt(7 / (1 + c * s)); return [r * c, r * s]; },
+      gx: (x, y) => 2 * x + y, gy: (x, y) => x + 2 * y, yHalf: 4.5,
+      rule: '\\frac{dy}{dx} = -\\frac{2x + y}{x + 2y}', rf: (x, y) => -(2 * x + y) / (x + 2 * y) },
+    folium: { label: 'folium of Descartes x³ + y³ = 6xy', tex: 'x^3 + y^3 = 6xy', t: [-Math.PI / 4 + 0.25, 3 * Math.PI / 4 - 0.25], t0: 0.785,
+      P: (t) => { const c = Math.cos(t); const s = Math.sin(t); const r = (6 * c * s) / (c ** 3 + s ** 3); return [r * c, r * s]; },
+      gx: (x, y) => 3 * x * x - 6 * y, gy: (x, y) => 3 * y * y - 6 * x, yHalf: 5.5,
+      rule: '\\frac{dy}{dx} = \\frac{2y - x^2}{y^2 - 2x}', rf: (x, y) => (2 * y - x * x) / (y * y - 2 * x) },
+  };
+  function implicit(root) {
+    const keys = (root.dataset.curves || 'circle,ellipse,folium').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a curve' }, ...keys.map((k) => h('option', { value: k, text: IMPL[k].label })));
+    const tS = slider('move P', { min: 0, max: 1000, value: 0 }, () => { t = tAt(+tS.input.value); update(); });
+    const local = h('input', { type: 'checkbox' });
+    const recB = h('button', { type: 'button', class: 'primary', text: 'Record P' });
+    const ruleB = h('button', { type: 'button', text: 'Show the rule' });
+    const clearB = h('button', { type: 'button', text: 'Clear table' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const tableBox = h('div', { class: 'tablewrap' });
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'A curve that is not a graph: slopes of tangents' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, tS.wrap, h('label', null, local, 'show the piece that is a graph y(x)')),
+      h('div', { class: 'controls' }, recB, ruleB, clearB),
+      formula, plotBox, h('div', { class: 'sublabel', text: 'Drag the slider or click near the curve to move P.' }), readout, tableBox);
+    const W = 640;
+    const H = 400;
+    const plot = makeFPlot(plotBox, W, H);
+    let C;
+    let t;
+    let view;
+    let rows = [];
+    let showRule = false;
+    const tAt = (v) => C.t[0] + ((C.t[1] - C.t[0]) * v) / 1000;
+    const vAt = (tt) => Math.round((1000 * (tt - C.t[0])) / (C.t[1] - C.t[0]));
+    function reset() {
+      C = IMPL[sel.value];
+      t = C.t0;
+      tS.input.value = vAt(t);
+      view = eqView(0, 0, C.yHalf, W, H);
+      rows = [];
+      showRule = false;
+      ruleB.textContent = 'Show the rule';
+      update();
+    }
+    sel.addEventListener('change', reset);
+    local.addEventListener('change', update);
+    recB.addEventListener('click', () => { const [x, y] = C.P(t); rows.push([x, y]); update(); });
+    clearB.addEventListener('click', () => { rows = []; update(); });
+    ruleB.addEventListener('click', () => { showRule = !showRule; ruleB.textContent = showRule ? 'Hide the rule' : 'Show the rule'; update(); });
+    plot.svg.addEventListener('click', (ev) => {
+      const [qx, qy] = plotCoords(plot, view, ev);
+      let best = t;
+      let bd = Infinity;
+      for (let i = 0; i <= 2000; i++) {
+        const tt = C.t[0] + ((C.t[1] - C.t[0]) * i) / 2000;
+        const [x, y] = C.P(tt);
+        const d = (x - qx) ** 2 + (y - qy) ** 2;
+        if (d < bd) { bd = d; best = tt; }
+      }
+      t = best;
+      tS.input.value = vAt(t);
+      update();
+    });
+    const slopeAt = (x, y) => -C.gx(x, y) / C.gy(x, y);
+
+    function curvePts(a, b, n = 1200) {
+      const pts = [];
+      let prev = null;
+      for (let i = 0; i <= n; i++) {
+        const p = C.P(a + ((b - a) * i) / n);
+        // lift the pen across jumps (the folium's branches through infinity)
+        if (prev && Math.hypot(p[0] - prev[0], p[1] - prev[1]) > C.yHalf) pts.push(null);
+        pts.push(p);
+        prev = p;
+      }
+      return pts;
+    }
+
+    // the arc through P on which F_y keeps its sign: there the curve is
+    // the graph of a differentiable function y(x)
+    function localArc() {
+      const [x0, y0] = C.P(t);
+      const sg = Math.sign(C.gy(x0, y0));
+      if (!sg) return [];
+      const dt = (C.t[1] - C.t[0]) / 1500;
+      const span = C.t[1] - C.t[0];
+      const ok = (tt) => {
+        if (!C.periodic && (tt < C.t[0] || tt > C.t[1])) return false;
+        const [x, y] = C.P(tt);
+        return Math.sign(C.gy(x, y)) === sg;
+      };
+      let a = t;
+      let b = t;
+      while (ok(a - dt) && t - a < span) a -= dt;
+      while (ok(b + dt) && b - t < span) b += dt;
+      return curvePts(a, b, 600);
+    }
+
+    function update() {
+      tex(formula, C.tex + (showRule ? `\\qquad\\Longrightarrow\\qquad ${C.rule}` : ''), true);
+      const [x, y] = C.P(t);
+      const m = slopeAt(x, y);
+      const vertical = !isFinite(m) || Math.abs(m) > 60;
+      const paths = [{ pts: curvePts(C.t[0], C.t[1]), cls: '' }];
+      if (local.checked) paths.push({ pts: localArc(), cls: 'trace' });
+      const L = 2 * C.yHalf;
+      if (vertical) paths.push({ pts: [[x, y - L], [x, y + L]], cls: 'tangent' });
+      else {
+        const u = 1 / Math.sqrt(1 + m * m);
+        paths.push({ pts: [[x - L * u, y - L * u * m], [x + L * u, y + L * u * m]], cls: 'tangent' });
+      }
+      plot.draw({ view, paths, dots: rows.map(([a, b]) => [a, b]) });
+      s('circle', { cx: plot.X(x), cy: plot.Y(y), r: 6.5, class: 'mark' }, plot.svg);
+      s('text', { x: plot.X(x) + 10, y: plot.Y(y) - 10, class: 'rlabel p' }, plot.svg).textContent = 'P';
+      let msg = `P = (${fmt(+x.toFixed(3))}, ${fmt(+y.toFixed(3))}). `;
+      msg += vertical ? 'The tangent is vertical: no slope (dy/dx does not exist here).'
+        : `Slope of the tangent at P: ${fmt(+m.toFixed(4))}.`;
+      if (local.checked) {
+        msg += vertical ? ' At a vertical tangent the curve is not the graph of a differentiable y(x) near P.'
+          : ' Near P the curve is the graph of a function y(x) (thick arc); the arc ends where the tangent becomes vertical.';
+      }
+      if (!rows.length) msg += ' Record a few points and look for a rule: how does the slope depend on x and y?';
+      readout.textContent = msg;
+      tableBox.replaceChildren();
+      if (rows.length) {
+        const head = ['x', 'y', 'slope of the tangent'];
+        if (showRule) head.push('rule at (x, y)');
+        tableBox.append(h('table', { class: 'vals' },
+          h('thead', null, h('tr', null, ...head.map((c) => h('th', { text: c })))),
+          h('tbody', null, ...rows.map(([a, b]) => {
+            const sl = slopeAt(a, b);
+            const vert = !isFinite(sl) || Math.abs(sl) > 60;
+            const cells = [fmt(+a.toFixed(3)), fmt(+b.toFixed(3)), vert ? 'vertical' : fmt(+sl.toFixed(4))];
+            if (showRule) { const r = C.rf(a, b); cells.push(isFinite(r) && Math.abs(r) < 1e6 ? fmt(+r.toFixed(4)) : 'undefined'); }
+            return h('tr', null, ...cells.map((c) => h('td', { text: c })));
+          }))));
+      }
+    }
+    reset();
+  }
+
+  // ------------------------------------------------------------ invslope
+  // f and its inverse, mirrored in y = x; the tangent at P = (a, f(a)) and
+  // at the mirror point Q = (f(a), a) have reciprocal slopes.
+  const INV = {
+    exp:  { label: 'eˣ and ln x', ft: 'f(x) = e^x', gt: 'f^{-1}(x) = \\ln x', f: Math.exp, g: Math.log, fp: Math.exp,
+      fd: [-6, 3], gd: [1e-4, 20], a: [-2, 1.6], a0: 0.7, c: [1, 1], half: 3.6,
+      rule: '(\\ln)\'(b) = \\frac{1}{e^{a}} = \\frac{1}{b}' },
+    sin:  { label: 'sin x and arcsin x', ft: 'f(x) = \\sin x,\\ -\\tfrac\\pi2 \\le x \\le \\tfrac\\pi2', gt: 'f^{-1}(x) = \\arcsin x',
+      f: Math.sin, g: Math.asin, fp: Math.cos, fd: [-Math.PI / 2, Math.PI / 2], gd: [-1, 1], a: [-1.55, 1.55], a0: 1.2, c: [0, 0], half: 2,
+      rule: '(\\arcsin)\'(b) = \\frac{1}{\\cos a} = \\frac{1}{\\sqrt{1 - b^2}}' },
+    tan:  { label: 'tan x and arctan x', ft: 'f(x) = \\tan x,\\ -\\tfrac\\pi2 < x < \\tfrac\\pi2', gt: 'f^{-1}(x) = \\arctan x',
+      f: Math.tan, g: Math.atan, fp: (x) => 1 / Math.cos(x) ** 2, fd: [-1.5, 1.5], gd: [-20, 20], a: [-1.3, 1.3], a0: 1.0, c: [0, 0], half: 3,
+      rule: '(\\arctan)\'(b) = \\frac{1}{\\sec^2 a} = \\frac{1}{1 + \\tan^2 a} = \\frac{1}{1 + b^2}' },
+    cube: { label: 'x³ and ∛x', ft: 'f(x) = x^3', gt: 'f^{-1}(x) = \\sqrt[3]{x}', f: (x) => x ** 3, g: Math.cbrt, fp: (x) => 3 * x * x,
+      fd: [-3, 3], gd: [-20, 20], a: [-1.3, 1.3], a0: 0.8, c: [0, 0], half: 2,
+      rule: '(\\sqrt[3]{\\ })\'(b) = \\frac{1}{3a^2} = \\frac{1}{3\\,b^{2/3}}\\quad (b \\ne 0)' },
+  };
+  function invslope(root) {
+    const keys = (root.dataset.funs || 'exp,sin,tan,cube').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' }, ...keys.map((k) => h('option', { value: k, text: INV[k].label })));
+    const aS = slider('a', { min: 0, max: 1000, value: 500 }, update);
+    const ruleB = h('button', { type: 'button', text: 'Show the formula' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'The mirror trick: slopes of inverse functions' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, aS.wrap, ruleB),
+      formula, plotBox,
+      h('div', { class: 'sublabel', text: 'blue: f · violet: f⁻¹ · dashed grey: y = x · green: tangents at P and at its mirror image Q' }), readout);
+    const W = 560;
+    const H = 460;
+    const plot = makeFPlot(plotBox, W, H);
+    let showRule = false;
+    const aOf = (F) => F.a[0] + ((F.a[1] - F.a[0]) * +aS.input.value) / 1000;
+    sel.addEventListener('change', () => {
+      const F = INV[sel.value];
+      aS.input.value = Math.round((1000 * (F.a0 - F.a[0])) / (F.a[1] - F.a[0]));
+      showRule = false; ruleB.textContent = 'Show the formula';
+      update();
+    });
+    ruleB.addEventListener('click', () => { showRule = !showRule; ruleB.textContent = showRule ? 'Hide the formula' : 'Show the formula'; update(); });
+
+    function line(x, y, m, L) {
+      if (!isFinite(m) || Math.abs(m) > 1e4) return [[x, y - L], [x, y + L]];
+      const u = 1 / Math.sqrt(1 + m * m);
+      return [[x - L * u, y - L * u * m], [x + L * u, y + L * u * m]];
+    }
+
+    function update() {
+      const F = INV[sel.value];
+      const a = aOf(F);
+      const b = F.f(a);
+      const m = F.fp(a);
+      aS.out.textContent = 'a = ' + fmt(+a.toFixed(3));
+      tex(formula, `${F.ft}\\qquad ${F.gt}` + (showRule ? `\\qquad ${F.rule}` : ''), true);
+      const view = eqView(F.c[0], F.c[1], F.half, W, H);
+      const L = 4 * F.half;
+      plot.draw({
+        view,
+        curves: [
+          { f: (x) => x, cls: 'diag' },
+          { f: F.f, from: F.fd[0], to: F.fd[1] },
+          { f: F.g, from: F.gd[0], to: F.gd[1], cls: 'trace' },
+        ],
+        paths: [
+          { pts: line(a, b, m, L), cls: 'tangent' },
+          { pts: line(b, a, 1 / m, L), cls: 'tangent' },
+          { pts: [[a, b], [b, a]], cls: 'mirror' },
+        ],
+      });
+      for (const [px, py, lab] of [[a, b, 'P'], [b, a, 'Q']]) {
+        s('circle', { cx: plot.X(px), cy: plot.Y(py), r: 6, class: 'mark' }, plot.svg);
+        s('text', { x: plot.X(px) + 9, y: plot.Y(py) - 9, class: 'rlabel p' }, plot.svg).textContent = lab;
+      }
+      const fl = (v) => fmt(+v.toFixed(4));
+      let msg = `P = (a, f(a)) = (${fl(a)}, ${fl(b)}): slope of f is f′(a) = ${fl(m)}. `
+        + `Q = (${fl(b)}, ${fl(a)}) on the mirror image: `;
+      msg += Math.abs(m) < 1e-3 ? 'f′(a) = 0, so the tangent at Q is vertical: f⁻¹ is not differentiable at this point.'
+        : `slope of f⁻¹ is ${fl(1 / m)} = 1 / ${fl(m)}. Mirroring in y = x swaps rise and run.`;
+      readout.textContent = msg;
+    }
+    sel.dispatchEvent(new Event('change'));
+  }
+
+  // ------------------------------------------------------------ dtower
+  // f, f′, f″, …, f⁽ⁿ⁾: move n, predict the pattern, then show formulas.
+  const fact = (n) => (n <= 1 ? 1 : n * fact(n - 1));
+  const sup = (n) => (n === 0 ? 'f' : n <= 3 ? 'f' + '′'.repeat(n) : `f⁽${n}⁾`);
+  const TOWER = {
+    sin: { label: 'sin x', tex: 'f(x) = \\sin x', view: [-7, 7, -1.6, 1.6],
+      d: (n, x) => Math.sin(x + (n * Math.PI) / 2),
+      dt: (n) => ['\\sin x', '\\cos x', '-\\sin x', '-\\cos x'][n % 4], gen: 'f^{(n)}(x) = \\sin\\!\\big(x + n\\tfrac{\\pi}{2}\\big):\\ \\text{period 4 in } n' },
+    exp2: { label: 'e^(2x)', tex: 'f(x) = e^{2x}', x: [-2, 1], auto: true,
+      d: (n, x) => 2 ** n * Math.exp(2 * x), dt: (n) => (n ? `${2 ** n}\\,e^{2x}` : 'e^{2x}'), gen: 'f^{(n)}(x) = 2^n e^{2x}' },
+    poly: { label: 'x⁵', tex: 'f(x) = x^5', x: [-1.6, 1.6], auto: true,
+      d: (n, x) => (n > 5 ? 0 : (fact(5) / fact(5 - n)) * x ** (5 - n)),
+      dt: (n) => (n > 5 ? '0' : n === 5 ? '120' : `${n ? fact(5) / fact(5 - n) : ''}${5 - n === 1 ? 'x' : `x^{${5 - n}}`}`),
+      gen: 'f^{(n)} = 0 \\text{ for } n \\ge 6:\\ \\text{a polynomial of degree } d \\text{ dies after } d \\text{ steps}' },
+    recip: { label: '1/x', tex: 'f(x) = \\dfrac1x', view: [-3, 3, -12, 12], breaks: [0],
+      d: (n, x) => ((n % 2 ? -1 : 1) * fact(n)) / x ** (n + 1),
+      dt: (n) => `${n % 2 ? '-' : ''}\\dfrac{${n ? fact(n) : 1}}{x^{${n + 1}}}`.replace('x^{1}', 'x'),
+      gen: 'f^{(n)}(x) = \\dfrac{(-1)^n\\, n!}{x^{n+1}}' },
+    xex: { label: 'x eˣ', tex: 'f(x) = x\\,e^{x}', x: [-7, 1.5], auto: true,
+      d: (n, x) => (x + n) * Math.exp(x), dt: (n) => (n ? `(x + ${n})\\,e^{x}` : 'x\\,e^x'), gen: 'f^{(n)}(x) = (x + n)\\,e^{x}' },
+  };
+  function dtower(root) {
+    const keys = (root.dataset.funs || 'sin,exp2,poly,recip,xex').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' }, ...keys.map((k) => h('option', { value: k, text: TOWER[k].label })));
+    const nS = slider('n', { min: 0, max: 8, value: 0, step: 1 }, update);
+    const showF = h('input', { type: 'checkbox' });
+    const genB = h('button', { type: 'button', text: 'General formula' });
+    const formula = h('div', { class: 'formula' });
+    const plotBox = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'Derivatives of derivatives' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, nS.wrap, h('label', null, showF, 'show the formula'), genB),
+      formula, plotBox, h('div', { class: 'sublabel', text: 'grey: f · blue: the n-th derivative' }), readout);
+    const plot = makeFPlot(plotBox, 640, 300);
+    let gen = false;
+    sel.addEventListener('change', () => { nS.input.value = 0; gen = false; update(); });
+    showF.addEventListener('change', update);
+    genB.addEventListener('click', () => { gen = !gen; update(); });
+    function update() {
+      const T = TOWER[sel.value];
+      const n = +nS.input.value;
+      nS.out.textContent = String(n);
+      const lhs = n === 0 ? 'f(x)' : n <= 3 ? `f${"'".repeat(n)}(x)` : `f^{(${n})}(x)`;
+      let src = `${T.tex}\\qquad ${lhs} = ${showF.checked || n === 0 ? T.dt(n) : '\\ ?'}`;
+      if (gen) src += `\\qquad ${T.gen}`;
+      tex(formula, src, true);
+      let view = T.view;
+      if (T.auto) {
+        const ys = [];
+        for (let i = 0; i <= 200; i++) {
+          const x = T.x[0] + ((T.x[1] - T.x[0]) * i) / 200;
+          ys.push(T.d(0, x), T.d(n, x));
+        }
+        view = [T.x[0], T.x[1], ...range(ys.filter(isFinite), [0])];
+      }
+      plot.draw({ view, curves: [{ f: (x) => T.d(0, x), cls: 'faint', breaks: T.breaks }, { f: (x) => T.d(n, x), breaks: T.breaks }] });
+      readout.textContent = n === 0
+        ? 'Move n one step at a time. Before each step, predict the next derivative; tick “show the formula” to check.'
+        : `${sup(n)} is the derivative of ${sup(n - 1)}. Where ${sup(n - 1)} rises, ${sup(n)} is positive.`;
+    }
+    update();
+  }
+
+  // ------------------------------------------------------------ implot
+  // Static plot of an implicit curve F(x, y) = 0 (marching squares).
+  // data-eq picks the curve; several on one slide make a gallery.
+  const IMPLOT = {
+    circle: { tex: 'x^2 + y^2 = 25', F: (x, y) => x * x + y * y - 25, c: [0, 0], half: 6.5 },
+    folium: { tex: 'x^3 + y^3 = 6xy', F: (x, y) => x ** 3 + y ** 3 - 6 * x * y, c: [0, 0], half: 5 },
+    quintic: { tex: 'y^5 + y = x', F: (x, y) => y ** 5 + y - x, c: [0, 0], half: 1.6 },
+    sinxy: { tex: '\\sin(xy) = y', F: (x, y) => Math.sin(x * y) - y, c: [0, 0], half: 1.4, wide: 3 },
+    ellipse: { tex: 'x^2 + xy + y^2 = 7', F: (x, y) => x * x + x * y + y * y - 7, c: [0, 0], half: 4 },
+  };
+  function contour(F, view, nx = 240, ny = 200) {
+    const [x0, x1, y0, y1] = view;
+    const dx = (x1 - x0) / nx;
+    const dy = (y1 - y0) / ny;
+    const v = [];
+    for (let j = 0; j <= ny; j++) {
+      const row = [];
+      for (let i = 0; i <= nx; i++) row.push(F(x0 + i * dx, y0 + j * dy));
+      v.push(row);
+    }
+    const pts = [];
+    const lerp = (xa, ya, fa, xb, yb, fb) => { const t = fa / (fa - fb); return [xa + t * (xb - xa), ya + t * (yb - ya)]; };
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const xa = x0 + i * dx; const ya = y0 + j * dy;
+        const c = [[xa, ya, v[j][i]], [xa + dx, ya, v[j][i + 1]], [xa + dx, ya + dy, v[j + 1][i + 1]], [xa, ya + dy, v[j + 1][i]]];
+        const cut = [];
+        for (let k = 0; k < 4; k++) {
+          const p = c[k]; const q = c[(k + 1) % 4];
+          if ((p[2] < 0) !== (q[2] < 0)) cut.push(lerp(p[0], p[1], p[2], q[0], q[1], q[2]));
+        }
+        if (cut.length >= 2) pts.push(cut[0], cut[1], null);
+        if (cut.length === 4) pts.push(cut[2], cut[3], null);
+      }
+    }
+    return pts;
+  }
+  function implot(root) {
+    const C = IMPLOT[root.dataset.eq || 'circle'];
+    const W = +(root.dataset.w || 340);
+    const H = +(root.dataset.h || 280);
+    const formula = h('div', { class: 'formula' });
+    const box = h('div');
+    root.append(formula, box);
+    tex(formula, C.tex, true);
+    const plot = makeFPlot(box, W, H);
+    const v = eqView(C.c[0], C.c[1], C.half, W, H);
+    const view = C.wide ? [C.c[0] - C.wide * C.half * 2, C.c[0] + C.wide * C.half * 2, v[2], v[3]] : v;
+    plot.draw({ view, paths: [{ pts: contour(C.F, view) }] });
+  }
+
   const WIDGETS = {
     explorer, epsgame, squeeze, quiz, classify, stepper, predict, vote, newton: newtonTable, zeno,
     fplot, approach, epsdelta, unitcircle, growth, contcheck, bisect, evt,
     secant, slopetrace, zoomlin, numdiff, timer,
     prodrect, chainlines, expbase, sinnudge, derivcheck, autodiff,
+    implicit, invslope, dtower, implot,
   };
 
   // Scale down slides that are taller than the screen (not on phones).
