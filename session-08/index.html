@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Curve Sketching &amp; L'Hôpital's Rule</title>
+<meta name="description" content="Math105 Calculus 1, Session 8: midterm; consequences of the Mean Value Theorem; first and second derivative tests, concavity and inflection points; curve sketching; L'Hôpital's rule for 0/0 and ∞/∞.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/widgets.js"></script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+
+<main>
+
+<!-- ================================================================ TITLE -->
+<section class="slide slide-title" id="top">
+  <div class="col">
+    <div class="eyebrow">Math105 · Calculus 1 · Session 8</div>
+    <h1>Midterm, then the shape of a graph</h1>
+    <p class="lede">First the midterm. After the break, the derivative tells us the shape of a graph: where it rises and falls, where it bends, and how to draw it without plotting points. Then a new tool for limits of the form $\frac00$ and $\frac\infty\infty$.</p>
+    <nav class="toc" aria-label="Contents">
+      <a href="#exam">00 Midterm</a>
+      <a href="#mvt">01 From Session 7: what $f'$ tells us</a>
+      <a href="#explore">02 Explore: $f$, $f'$, $f''$</a>
+      <a href="#tests">03 Derivative tests and curve sketching</a>
+      <a href="#lhopital">04 L'Hôpital's rule</a>
+      <a href="#wrap">05 Wrap-up</a>
+      <a href="#practice">06 Practice</a>
+    </nav>
+  </div>
+</section>
+
+<!-- ================================================================ 00 MIDTERM (format decided by AS 8 Dec: paper, free hint cards) -->
+<section class="slide" id="exam">
+  <div class="col">
+    <div class="eyebrow">00 · Midterm · 9:00–10:30</div>
+    <h2>Before we start</h2>
+    <ul>
+      <li class="step"><b>90 minutes</b> from 9:00, Sessions 1–5, 8 questions, 100 points.</li>
+      <li class="step">Late start is OK, but <b>everyone submits by 10:30</b>.</li>
+      <li class="step">Closed book. No calculators, phones or AI: phones off and in your bag.</li>
+      <li class="step">Allowed: pens, and <b>one handwritten A4 sheet</b> of your own notes (both sides).</li>
+      <li class="step"><b>L'Hôpital's rule is not allowed.</b></li>
+      <li class="step">Name and student ID on <b>every</b> sheet. Start each question on a new page.</li>
+      <li class="step">Questions about the wording only: raise your hand. Corrections are announced to the whole room.</li>
+      <li class="step"><b>Hint cards, free:</b> one per question (a strategy and checkpoint results, not the answer). Raise your hand to get one; hints do not affect your grade.</li>
+    </ul>
+    <p class="step note">Show your reasoning: a clear method with a slip earns most of the points; a bare answer earns few.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">00 · Midterm</div>
+    <h2>Timing</h2>
+    <table class="rules">
+      <tr class="step"><td>9:00</td><td>Start (late start OK; the end time does not move)</td></tr>
+      <tr class="step"><td>10:00</td><td>30 minutes left</td></tr>
+      <tr class="step"><td>10:20</td><td>10 minutes left: check names and IDs</td></tr>
+      <tr class="step"><td>10:30</td><td>Stop: everyone submits. Pens down; papers and answer sheets stay on the desk</td></tr>
+      <tr class="step"><td>10:30–10:45</td><td>Break</td></tr>
+      <tr class="step"><td>10:45</td><td>New material: curve sketching and L'Hôpital</td></tr>
+    </table>
+    <p class="step note">Finished early? Check your answers once more, then sit quietly until 10:30. Good luck.</p>
+  </div>
+</section>
+
+<!-- ================================================================ AFTER THE BREAK -->
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">After the break</div>
+    <h2>Deadlines, and one question</h2>
+    <ul>
+      <li class="step"><b>Week 1 set (W1):</b> due Fri 11 Dec, 23:59; grace period until Sun 13 Dec, 23:59.</li>
+      <li class="step"><b>Week 2 set (W2):</b> Part C of Sheets 6, 7 and 8, due Sun 13 Dec, 23:59.</li>
+    </ul>
+    <div class="step" data-widget="vote" data-key="d2zero" data-options="Local max|Local min|Neither|Can't tell">
+      $f'(c) = 0$ and $f''(c) = 0$. What does $f$ have at $c$?
+    </div>
+    <p class="step note">Keep your vote; we settle it in §03.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 01 FROM S7 -->
+<section class="slide" id="mvt">
+  <div class="col">
+    <div class="eyebrow">01 · From Session 7: what $f'$ tells us <span class="lvl core">★ core</span></div>
+    <h2>The Mean Value Theorem at work</h2>
+    <p>Recall: if $f$ is continuous on $[a, b]$ and differentiable on $(a, b)$, then $f(b) - f(a) = f'(c)\,(b - a)$ for some $c \in (a, b)$.</p>
+    <p class="step">Take any $x_1 &lt; x_2$ in an interval $I$ where $f$ is differentiable: $\;f(x_2) - f(x_1) = f'(c)\,(x_2 - x_1)$, with $x_2 - x_1 &gt; 0$.</p>
+    <div class="box thm step">
+      <div class="tag">Consequences of the MVT</div>
+      <ol>
+        <li class="step">$f' &gt; 0$ on $I$ $\Rightarrow$ $f(x_2) &gt; f(x_1)$: $f$ is <b>increasing</b> on $I$.</li>
+        <li class="step">$f' &lt; 0$ on $I$ $\Rightarrow$ $f$ is <b>decreasing</b> on $I$.</li>
+        <li class="step">$f' = 0$ on $I$ $\Rightarrow$ $f(x_2) = f(x_1)$: $f$ is <b>constant</b> on $I$ (why primitives have “$+\,C$”, Session 11).</li>
+      </ol>
+    </div>
+    <p class="step"><b>Exactly one root</b> (template): IVT gives at least one; $f' &gt; 0$ (Rolle) gives at most one. Example: $x^5 + x - 1 = 0$.</p>
+    <p class="step note">On an interval! $f(x) = -\frac1x$ has $f' = \frac{1}{x^2} &gt; 0$, yet $f(-1) = 1 &gt; f(1) = -1$: the domain has a hole at $0$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · From Session 7: absolute extrema <span class="lvl core">★ core</span></div>
+    <h2>The closed interval method</h2>
+    <div class="gallery">
+      <div class="widget" data-widget="graph" data-g="cim"></div>
+      <div class="box">
+        <div class="tag">Recipe · absolute max and min on $[a, b]$</div>
+        <ol>
+          <li class="step">$f$ continuous on $[a, b]$: a max and a min exist (EVT).</li>
+          <li class="step">Critical points in $(a, b)$: $f' = 0$ or $f'$ undefined.</li>
+          <li class="step">Table of $f$ at critical points <b>and</b> endpoints.</li>
+          <li class="step">Largest and smallest value; list <b>all</b> points.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="step">$x^3 - 3x$ on $[0, 2]$: $f(0) = 0$, $f(1) = -2$, $f(2) = 2$. Max $2$ at $x = 2$ (an endpoint, $f'(2) \ne 0$), min $-2$ at $x = 1$.</p>
+    <p class="step note">Optimisation word problems = this recipe after modelling (one variable, its domain). Self-study: Session 7 article §03–§04 (the box widget), Sheet 7 Questions 5–6; graded: Sheet 7 Question 8.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 02 EXPLORE -->
+<section class="slide" id="explore">
+  <div class="col">
+    <div class="eyebrow">02 · Explore first</div>
+    <h2>Three graphs, one $x$</h2>
+    <div class="box act">
+      <div class="tag">Explore · pairs · 7 min, then 3 min sharing</div>
+      <p>No theory yet. On the next slide, move $x$ and switch functions.</p>
+      <ol>
+        <li class="step">Where is $f'$ positive? What does the graph of $f$ do there?</li>
+        <li class="step">Where does the graph of $f$ bend upwards (like a cup)? What is the sign of $f''$ there?</li>
+        <li class="step">Find a point where the bending changes. What does $f''$ do there? Try $x^4$ at $0$.</li>
+      </ol>
+      <p class="step">Write two sentences before you tick “sign bands”.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">02 · Explore first</div>
+    <div class="widget" data-widget="linked" data-h="170"></div>
+    <div data-widget="timer" data-min="7" data-label="Explore"></div>
+  </div>
+</section>
+
+<!-- ================================================================ 03 TESTS -->
+<section class="slide" id="tests">
+  <div class="col">
+    <div class="eyebrow">03 · Derivative tests <span class="lvl core">★ core</span></div>
+    <h2>The first derivative test</h2>
+    <p>From §01: the sign of $f'$ says where $f$ rises and falls. At a critical point $c$ of a continuous $f$:</p>
+    <table class="rules">
+      <tr class="step"><td>$f'$ changes from $+$ to $-$</td><td>local <b>max</b> at $c$</td></tr>
+      <tr class="step"><td>$f'$ changes from $-$ to $+$</td><td>local <b>min</b> at $c$</td></tr>
+      <tr class="step"><td>$f'$ does not change sign</td><td>no extremum ($x^3$ at $0$)</td></tr>
+    </table>
+    <p class="step"><b>Sign table</b> for $f(x) = x^3 - 3x^2$: $f'(x) = 3x(x - 2)$.</p>
+    <table class="rules step">
+      <tr><td>$x$</td><td>$(-\infty, 0)$</td><td>$0$</td><td>$(0, 2)$</td><td>$2$</td><td>$(2, \infty)$</td></tr>
+      <tr><td>$f'$</td><td>$+$</td><td>$0$</td><td>$-$</td><td>$0$</td><td>$+$</td></tr>
+      <tr><td>$f$</td><td>↗</td><td>max $0$</td><td>↘</td><td>min $-4$</td><td>↗</td></tr>
+    </table>
+    <p class="step note">One test point per interval is enough when $f'$ is continuous there: it can only change sign at its zeros.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Concavity <span class="lvl core">★ core</span></div>
+    <h2>Bending up, bending down</h2>
+    <div class="box">
+      <div class="tag">Definitions</div>
+      <p class="step">$f$ is <b>concave up</b> on $I$ if $f'$ is increasing on $I$ (the graph lies above its tangents). By §01, this holds if $f'' &gt; 0$ on $I$.</p>
+      <p class="step">$f$ is <b>concave down</b> on $I$ if $f'$ is decreasing on $I$; this holds if $f'' &lt; 0$ on $I$.</p>
+      <p class="step">An <b>inflection point</b> is a point of the graph where the concavity <b>changes</b>.</p>
+    </div>
+    <p class="step">$x^3 - 3x^2$: $f''(x) = 6x - 6$, negative for $x &lt; 1$, positive for $x &gt; 1$: inflection point $(1, -2)$.</p>
+    <p class="step"><b>Trap:</b> $f''(c) = 0$ is not enough. $x^4$ has $f''(0) = 0$ but $f'' = 12x^2 \ge 0$ on both sides: concave up everywhere, no inflection.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Derivative tests <span class="lvl core">★ core</span></div>
+    <h2>The second derivative test</h2>
+    <div class="box thm">
+      <div class="tag">Second derivative test</div>
+      <p>Let $f'(c) = 0$ and $f''$ continuous near $c$.</p>
+      <ul>
+        <li class="step">$f''(c) &gt; 0$ $\Rightarrow$ local <b>min</b> (concave up: a cup).</li>
+        <li class="step">$f''(c) &lt; 0$ $\Rightarrow$ local <b>max</b> (a cap).</li>
+        <li class="step">$f''(c) = 0$ $\Rightarrow$ <b>no conclusion</b>.</li>
+      </ul>
+    </div>
+    <p class="step">The opening vote: $x^3$, $x^4$ and $-x^4$ all have $f'(0) = f''(0) = 0$. Neither, min, max. Answer: <b>can't tell</b>. Use the first derivative test instead.</p>
+    <p class="step">$x^3 - 3x^2$: $f''(0) = -6 &lt; 0$, max; $f''(2) = 6 &gt; 0$, min. Same as the sign table.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Curve sketching <span class="lvl core">★ core</span></div>
+    <h2>The checklist</h2>
+    <ol>
+      <li class="step"><b>Domain</b>; intercepts; symmetry (even, odd, periodic).</li>
+      <li class="step"><b>Asymptotes</b> (Session 3): vertical, horizontal, slant.</li>
+      <li class="step"><b>$f'$</b>: critical points, sign table → increasing/decreasing, local extrema.</li>
+      <li class="step"><b>$f''$</b>: sign table → concavity, inflection points.</li>
+      <li class="step"><b>Sketch</b>: plot the special points, follow the tables, respect the asymptotes.</li>
+    </ol>
+    <p class="step note">CS: a plotting library samples points; the checklist tells you what the samples can miss (a narrow spike, an asymptote between two samples).</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Derivative tests · quick check</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Think 1 min alone → pair 1 min → vote",
+ "questions": [
+  {"q": "$f''(2) = 0$. Then…", "options": ["$(2, f(2))$ is an inflection point", "$f$ has a max or a min at $2$", "nothing follows without the sign of $f''$ around $2$", "$f'(2) = 0$"], "answer": 2,
+   "why": "An inflection point needs a <b>change</b> of sign of $f''$: $x^4$ at $0$ has $f''(0) = 0$ and none."},
+  {"q": "On $(0, 3)$, $f' &gt; 0$ and $f'' &lt; 0$. The graph…", "options": ["rises, bending up", "rises, bending down", "falls, bending up", "falls, bending down"], "answer": 1,
+   "why": "Rising because $f' &gt; 0$; the slope decreases because $f'' &lt; 0$, like $\\sqrt x$."}
+ ]}
+</script>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Curve sketching</div>
+    <h2>Activity A: a full sketch</h2>
+    <div class="box act">
+      <div class="tag">Activity A · groups of 3 · 10 min</div>
+      <p>Sheet 8, Question 3. One student makes the $f'$ table, one the $f''$ table, one the sketch; then swap and check.</p>
+      <ol class="problems">
+        <li class="step">$f(x) = x^3 - 3x^2$: intervals of increase and decrease, local extrema, concavity, inflection point, sketch.</li>
+        <li class="step">Fast groups: $f(x) = x\,e^{-x}$, including the behaviour as $x \to +\infty$.</li>
+      </ol>
+      <div data-widget="timer" data-min="10" data-label="Activity A"></div>
+    </div>
+    <details class="hint"><summary>Hint card</summary>
+      <p>Factor $f'$ and $f''$ first. One test point per interval. Compare your sketch with the widget of §02.</p>
+    </details>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$f' = 3x(x - 2)$: ↗ on $(-\infty, 0)$, ↘ on $(0, 2)$, ↗ on $(2, \infty)$; max $(0, 0)$, min $(2, -4)$. $f'' = 6(x - 1)$: concave down for $x &lt; 1$, up for $x &gt; 1$; inflection $(1, -2)$.</li>
+        <li>$f' = (1 - x)e^{-x}$: max at $(1, \frac1e)$. $f'' = (x - 2)e^{-x}$: inflection at $(2, \frac{2}{e^2})$. $f \to 0$ as $x \to +\infty$ (horizontal asymptote $y = 0$), $f \to -\infty$ as $x \to -\infty$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 04 L'HOPITAL -->
+<section class="slide" id="lhopital">
+  <div class="col">
+    <div class="eyebrow">04 · L'Hôpital's rule <span class="lvl core">★ core</span></div>
+    <h2>Limits of the form $\frac00$ and $\frac\infty\infty$</h2>
+    <div class="box thm">
+      <div class="tag">Theorem · L'Hôpital's rule</div>
+      <p>Let $f, g$ be differentiable near $a$ (except possibly at $a$), with $g'(x) \ne 0$ there. If $\dfrac{f(x)}{g(x)}$ has the form $\dfrac00$ or $\dfrac{\pm\infty}{\pm\infty}$ as $x \to a$, and $\displaystyle\lim_{x\to a}\frac{f'(x)}{g'(x)}$ exists (or is $\pm\infty$), then
+      $$\lim_{x\to a}\frac{f(x)}{g(x)} = \lim_{x\to a}\frac{f'(x)}{g'(x)}.$$</p>
+    </div>
+    <p class="step">Also for $x \to a^\pm$ and $x \to \pm\infty$.</p>
+    <p class="step"><b>Why</b> (case $f(a) = g(a) = 0$, $g'(a) \ne 0$): $\dfrac{f(x)}{g(x)} = \dfrac{f(x) - f(a)}{g(x) - g(a)} = \dfrac{\frac{f(x) - f(a)}{x - a}}{\frac{g(x) - g(a)}{x - a}} \to \dfrac{f'(a)}{g'(a)}$.</p>
+    <p class="step note">◆ The general proof uses Cauchy's version of the MVT (Strang &amp; Herman §4.8).</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · L'Hôpital's rule <span class="lvl core">★ core</span></div>
+    <h2>Examples</h2>
+    <p class="step">$\displaystyle\lim_{x\to0}\frac{e^{2x} - 1}{x}$: form $\frac00$. $\;= \lim_{x\to0}\frac{2e^{2x}}{1} = 2$.</p>
+    <p class="step">$\displaystyle\lim_{x\to0}\frac{1 - \cos x}{x^2}$: $\frac00$. $\;= \lim\frac{\sin x}{2x}$, still $\frac00$. $\;= \lim\frac{\cos x}{2} = \frac12$. (Twice; check the form each time.)</p>
+    <p class="step">$\displaystyle\lim_{x\to\infty}\frac{\ln x}{x}$: $\frac\infty\infty$. $\;= \lim\frac{1/x}{1} = 0$.</p>
+    <p class="step">$\displaystyle\lim_{x\to\infty}\frac{x^n}{e^x}$: $\frac\infty\infty$, $n$ times: $\lim\frac{n!}{e^x} = 0$. Session 2's growth scale, now proved.</p>
+    <p class="step note">CS: $\frac{n\log n}{n^2} \to 0$ says that an $n\log n$ algorithm eventually beats an $n^2$ one. Session 9 builds Big-O on limits like these.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · L'Hôpital's rule <span class="lvl core">★ core</span></div>
+    <h2>Four traps</h2>
+    <ol>
+      <li class="step"><b>Not indeterminate.</b> $\displaystyle\lim_{x\to0^+}\frac{x + 1}{x} = +\infty$. “L'Hôpital” would give $\frac11 = 1$: wrong. Check the form first.</li>
+      <li class="step"><b>Not the quotient rule.</b> It is $\frac{f'}{g'}$, not $\left(\frac fg\right)'$.</li>
+      <li class="step"><b>$\frac{f'}{g'}$ has no limit.</b> $\displaystyle\frac{x + \sin x}{x} \to 1$ as $x \to \infty$ (divide by $x$), but $\frac{1 + \cos x}{1}$ oscillates. The rule says nothing; use another method.</li>
+      <li class="step">◆ <b>Circular.</b> $\displaystyle\lim_{x\to0}\frac{\sin x}{x}$ by L'Hôpital needs $(\sin x)' = \cos x$, which we proved from this very limit.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · L'Hôpital's rule · quick check</div>
+    <h2>Spot the mistake</h2>
+    <div class="box ai">
+      <div class="tag">Claim</div>
+      <p><em>$\displaystyle\lim_{x\to0}\frac{\cos x}{x} = \lim_{x\to0}\frac{-\sin x}{1} = 0.$</em></p>
+    </div>
+    <p class="step">One minute alone, then compare with your neighbour.</p>
+    <details><summary>Answer</summary>
+      <p>$\frac{\cos x}{x}$ has the form $\frac10$, not $\frac00$: the rule does not apply. The one-sided limits are $+\infty$ ($x \to 0^+$) and $-\infty$ ($x \to 0^-$), so the limit does not exist.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ 05 WRAP-UP -->
+<section class="slide" id="wrap">
+  <div class="col">
+    <div class="eyebrow">05 · Wrap-up</div>
+    <h2>Today on one slide</h2>
+    <table class="rules">
+      <tr class="step"><td>sign of $f'$</td><td>$+$: increasing, $-$: decreasing (MVT)</td><td>first derivative test</td></tr>
+      <tr class="step"><td>sign of $f''$</td><td>$+$: concave up, $-$: concave down</td><td>inflection = <b>change</b> of concavity</td></tr>
+      <tr class="step"><td>$f'(c) = 0$</td><td>$f''(c) &gt; 0$ min, $&lt; 0$ max, $= 0$ no conclusion</td><td>$x^3$, $\pm x^4$</td></tr>
+      <tr class="step"><td>L'Hôpital</td><td>$\frac00$ or $\frac\infty\infty$ only: $\lim\frac fg = \lim\frac{f'}{g'}$</td><td>check the form every time</td></tr>
+    </table>
+    <div class="step" data-widget="vote" data-key="d2zero" data-revisit="true" data-options="Local max|Local min|Neither|Can't tell">
+      Revote: $f'(c) = 0$ and $f''(c) = 0$. What does $f$ have at $c$?
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">05 · Wrap-up</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Exit ticket",
+ "questions": [
+  {"q": "$f'$ changes from $-$ to $+$ at a critical point $c$. Then $f$ has…", "options": ["a local max at $c$", "a local min at $c$", "an inflection point at $c$", "nothing in particular"], "answer": 1,
+   "why": "Falling, then rising: a valley."},
+  {"q": "Is $(0, 0)$ an inflection point of $f(x) = x^4$?", "options": ["Yes, since $f''(0) = 0$", "No: $f'' \\ge 0$ on both sides"], "answer": 1,
+   "why": "Concavity does not change."},
+  {"q": "$\\displaystyle\\lim_{x\\to0}\\frac{e^{2x} - 1}{x} =$", "options": ["$0$", "$1$", "$2$", "does not exist"], "answer": 2,
+   "why": "$\\frac00$; L'Hôpital: $\\frac{2e^{2x}}{1} \\to 2$. Option B forgets the inner factor $2$."},
+  {"q": "$\\displaystyle\\lim_{x\\to0}\\frac{1 - \\cos x}{x^2} =$", "options": ["$0$", "$\\frac12$", "$1$", "$+\\infty$"], "answer": 1,
+   "why": "Twice: $\\frac{\\sin x}{2x}$, then $\\frac{\\cos x}{2} \\to \\frac12$."}
+ ]}
+</script>
+    </div>
+    <p class="note">Homework: Sheet 8, Part C: <b>two mandatory exercises</b> (Questions 5 and 6), Guided or Open path for (c) and (e); start at home. Starter code: <a href="s08lab.py" download>s08lab.py</a>.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 06 PRACTICE -->
+<section class="slide" id="practice">
+  <div class="col">
+    <div class="eyebrow">06 · Practice</div>
+    <h2>Extra practice</h2>
+    <p>Graded work is <b>Sheet 8, Part C</b>. These are optional.</p>
+    <ol class="problems">
+      <li>Intervals of increase/decrease and local extrema of $f(x) = x^4 - 4x^3$.</li>
+      <li>Concavity and inflection points of $f(x) = x^{1/3}$.</li>
+      <li>$\displaystyle\lim_{x\to0}\frac{\sin 3x}{\tan 2x}$ (by L'Hôpital, then without it).</li>
+      <li>$\displaystyle\lim_{x\to\infty}\frac{x^2 + 3x}{2x^2 - 1}$ (by L'Hôpital, then by dividing by $x^2$: which is faster?).</li>
+      <li>$\displaystyle\lim_{x\to0}\frac{e^x - 1 - x}{x^2}$.</li>
+    </ol>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$f' = 4x^2(x - 3)$: ↘ on $(-\infty, 3)$, ↗ on $(3, \infty)$; local min $(3, -27)$; no extremum at $0$ ($f'$ does not change sign).</li>
+        <li>$f'' = -\frac29x^{-5/3}$: concave up for $x &lt; 0$, down for $x &gt; 0$; inflection at $(0, 0)$ although $f''(0)$ does not exist.</li>
+        <li>$\frac{3\cos 3x}{2\sec^2 2x} \to \frac32$; or $\frac{\sin 3x}{3x}\cdot\frac{2x}{\tan 2x}\cdot\frac32$.</li>
+        <li>$\frac12$ both ways; dividing is one step.</li>
+        <li>Twice: $\frac{e^x - 1}{2x} \to \frac{e^x}{2} \to \frac12$.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">06 · Practice</div>
+    <h2>Find the flaw</h2>
+    <div class="box ai">
+      <div class="tag">AI-style answer</div>
+      <p><em>Question: find the inflection points of $f(x) = x^4 - 4x^3$. Answer: $f''(x) = 12x^2 - 24x = 12x(x - 2) = 0$ at $x = 0$ and $x = 2$. Both are inflection points. Also $f'(0) = 0$ and $f''(0) = 0$, so by the second derivative test $x = 0$ is a local minimum.</em></p>
+      <p>(a) Check the sign of $f''$ around $0$ and $2$: are both inflection points? (b) What does the second derivative test say when $f''(c) = 0$? (c) Is there an extremum at $0$? Use the first derivative test.</p>
+    </div>
+    <details><summary>Answers</summary>
+      <p>(a) $f''$: $+$ on $(-\infty, 0)$, $-$ on $(0, 2)$, $+$ on $(2, \infty)$: both are inflection points (this time the claim is right, but it needed the sign check). (b) Nothing: inconclusive. (c) $f' = 4x^2(x - 3) &lt; 0$ on both sides of $0$: no extremum; the only extremum is the min at $x = 3$.</p>
+    </details>
+    <footer>
+      <p><b>Further reading.</b> OpenStax, Strang &amp; Herman, <em>Calculus Volume 1</em>, §4.5 (derivatives and the shape of a graph), §4.6 (limits at infinity and asymptotes), §4.8 (L'Hôpital's rule) (free). Stewart, <em>Calculus: Early Transcendentals</em>, §4.3–4.5. Paul's Online Notes (Dawkins), “The Shape of a Graph”, “L'Hospital's Rule and Indeterminate Forms”.</p>
+      <p>Math105 Calculus 1 · Harbour.Space University · Andrea Serio · 2026</p>
+    </footer>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

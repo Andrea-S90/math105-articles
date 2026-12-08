@@ -14,6 +14,7 @@
  * functions mirrored in y = x), dtower (higher derivatives), implot.
  * Session 7: graph (static labelled graph), mvt (secant vs tangent),
  * boxopt (open-box volume, explore first).
+ * Session 8: linked (f, f′, f″ on one x-axis, sign bands).
  *
  * Step-by-step reveal (projector mode only): elements with class="step"
  * inside a slide stay hidden until the next n / → / PageDown, in document
@@ -3139,6 +3140,79 @@
     update();
   }
 
+  // ============================================================ Session 8
+  // ------------------------------------------------------------ linked
+  // f, f′, f″ stacked on a shared x-axis; a movable x; optional sign bands.
+  const LINKED = {
+    cub: { label: 'x³ − 3x²', tex: 'f(x)=x^3-3x^2', f: (x) => x ** 3 - 3 * x * x, d1: (x) => 3 * x * x - 6 * x, d2: (x) => 6 * x - 6, view: [-1.2, 3.2] },
+    x4: { label: 'x⁴', tex: 'f(x)=x^4', f: (x) => x ** 4, d1: (x) => 4 * x ** 3, d2: (x) => 12 * x * x, view: [-1.3, 1.3] },
+    sin: { label: 'sin x', tex: 'f(x)=\\sin x', f: Math.sin, d1: Math.cos, d2: (x) => -Math.sin(x), view: [-0.3, 6.6] },
+    xe: { label: 'x e^(−x)', tex: 'f(x)=x\\,e^{-x}', f: (x) => x * Math.exp(-x), d1: (x) => (1 - x) * Math.exp(-x), d2: (x) => (x - 2) * Math.exp(-x), view: [-0.5, 6] },
+    rat: { label: 'x/(x² + 1)', tex: 'f(x)=\\dfrac{x}{x^2+1}', f: (x) => x / (x * x + 1), d1: (x) => (1 - x * x) / (x * x + 1) ** 2,
+      d2: (x) => (2 * x * (x * x - 3)) / (x * x + 1) ** 3, view: [-5, 5] },
+  };
+  function linked(root) {
+    const keys = (root.dataset.funs || 'cub,x4,sin,xe,rat').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: LINKED[k].label })));
+    const xS = slider('x', { min: 0, max: 1000, value: 300 }, update);
+    const bands = h('input', { type: 'checkbox' });
+    const formula = h('div', { class: 'formula' });
+    const boxes = [h('div'), h('div'), h('div')];
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'f, f′ and f″ on one x-axis' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, xS.wrap, h('label', null, bands, 'sign bands')),
+      formula, ...boxes, readout);
+    const H = +(root.dataset.h || 150);
+    const plots = boxes.map((b) => makeFPlot(b, 640, H));
+    const names = ['f', 'f′', 'f″'];
+    sel.addEventListener('change', update);
+    bands.addEventListener('change', update);
+
+    function signRuns(g, x0, x1) {
+      const runs = [];
+      const n = 400;
+      let start = x0;
+      let sgn = Math.sign(g(x0 + 1e-9));
+      for (let i = 1; i <= n; i++) {
+        const x = x0 + ((x1 - x0) * i) / n;
+        const sg = Math.sign(g(x));
+        if (sg !== sgn || i === n) { runs.push([start, x, sgn]); start = x; sgn = sg; }
+      }
+      return runs;
+    }
+
+    function update() {
+      const L = LINKED[sel.value];
+      const [x0, x1] = L.view;
+      const x = x0 + ((x1 - x0) * +xS.input.value) / 1000;
+      xS.out.textContent = fmt(+x.toFixed(2));
+      tex(formula, L.tex, true);
+      const fs = [L.f, L.d1, L.d2];
+      fs.forEach((g, k) => {
+        const [lo, hi] = yRange(g, x0, x1);
+        const P = plots[k];
+        P.draw({ view: [x0, x1, Math.min(lo, -0.05 * (hi - lo)), Math.max(hi, 0.05 * (hi - lo))], curves: [{ f: g }], marks: [{ x, y: g(x) }] });
+        const lay = s('g', null, P.svg);
+        if (bands.checked && k > 0) {
+          for (const [a, b, sg] of signRuns(g, x0, x1)) {
+            if (!sg) continue;
+            s('rect', { x: P.X(a), y: 12, width: Math.max(0, P.X(b) - P.X(a)), height: 10,
+              fill: sg > 0 ? 'var(--good, #1f8a4c)' : 'var(--bad, #c0392b)', opacity: 0.55 }, lay);
+          }
+        }
+        s('line', { x1: P.X(x), x2: P.X(x), y1: 12, y2: H - 30, stroke: 'var(--muted, #888)', 'stroke-dasharray': '4 4' }, lay);
+        s('text', { x: 60, y: 34, class: 'rlabel p' }, lay).textContent = names[k];
+      });
+      const d1 = L.d1(x);
+      const d2 = L.d2(x);
+      const eps = 1e-9;
+      readout.textContent = `x = ${x.toFixed(2)}:  f′ = ${fmt(+d1.toFixed(4))} (${d1 > eps ? 'f rising' : d1 < -eps ? 'f falling' : 'flat'}),  `
+        + `f″ = ${fmt(+d2.toFixed(4))} (${d2 > eps ? 'bending up' : d2 < -eps ? 'bending down' : 'no bending'}).`;
+    }
+    update();
+  }
+
   const WIDGETS = {
     explorer, epsgame, squeeze, quiz, classify, stepper, predict, vote, newton: newtonTable, zeno,
     fplot, approach, epsdelta, unitcircle, growth, contcheck, bisect, evt,
@@ -3146,6 +3220,7 @@
     prodrect, chainlines, expbase, sinnudge, derivcheck, autodiff,
     implicit, invslope, dtower, implot,
     graph, mvt, boxopt,
+    linked,
   };
 
   // Scale down slides that are taller than the screen (not on phones).
