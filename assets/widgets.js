@@ -3217,10 +3217,55 @@
     update();
   }
 
+  // ------------------------------------------------------- Taylor polynomials (S10)
+  // f and its Maclaurin polynomial T_n on one plot; slider for n; error readout at x.
+  const tfact = (k) => { let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; };
+  const TAYLOR = {
+    exp: { fac: true, label: 'eˣ', tex: 'e^x', f: Math.exp, c: (k) => 1 / tfact(k), view: [-3, 3, -1, 12] },
+    sin: { fac: true, label: 'sin x', tex: '\\sin x', f: Math.sin, c: (k) => (k % 2 ? (((k - 1) / 2) % 2 ? -1 : 1) / tfact(k) : 0), view: [-7, 7, -2.2, 2.2] },
+    cos: { fac: true, label: 'cos x', tex: '\\cos x', f: Math.cos, c: (k) => (k % 2 ? 0 : ((k / 2) % 2 ? -1 : 1) / tfact(k)), view: [-7, 7, -2.2, 2.2] },
+    ln1p: { label: 'ln(1 + x)', tex: '\\ln(1+x)', f: (x) => (x > -1 ? Math.log1p(x) : NaN), c: (k) => (k === 0 ? 0 : ((k % 2 ? 1 : -1) / k)), view: [-0.99, 2.5, -3, 2] },
+  };
+  function taylor(root) {
+    const keys = (root.dataset.funs || 'exp,sin,cos,ln1p').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: TAYLOR[k].label })));
+    const nS = slider('n', { min: 0, max: 12, value: 1 }, update);
+    const formula = h('div', { class: 'formula' });
+    const box = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'f and its Taylor polynomial Tₙ at 0' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, nS.wrap), formula, box, readout);
+    const plot = makeFPlot(box, 640, +(root.dataset.h || 300));
+    sel.addEventListener('change', update);
+    function poly(T, n) { return (x) => { let s0 = 0, p = 1; for (let k = 0; k <= n; k++) { s0 += T.c(k) * p; p *= x; } return s0; }; }
+    function update() {
+      const T = TAYLOR[sel.value];
+      const n = +nS.input.value;
+      nS.out.textContent = n;
+      const Tn = poly(T, n);
+      const terms = [];
+      for (let k = 0; k <= n; k++) {
+        const c = T.c(k);
+        if (!c) continue;
+        const num = Math.round(1 / Math.abs(c));
+        const coef = num === 1 ? '' : (T.fac && k > 1 ? '\\tfrac{1}{' + k + '!}' : '\\tfrac{1}{' + num + '}');
+        const mon = k === 0 ? '1' : (k === 1 ? 'x' : 'x^{' + k + '}');
+        terms.push((c < 0 ? '-' : terms.length ? '+' : '') + (k === 0 ? (num === 1 ? '1' : coef) : coef + mon));
+      }
+      tex(formula, T.tex + '\\;\\approx\\;T_{' + n + '}(x)=' + (terms.join('') || '0'), true);
+      const [x0, x1] = T.view;
+      plot.draw({ view: T.view, curves: [{ f: T.f, from: sel.value === 'ln1p' ? -0.999 : x0 }, { f: Tn, cls: 'trace' }] });
+      const xs = [0.1, 0.5, 1];
+      readout.textContent = 'error |f − Tₙ| at x = ' + xs.map((x) => x + ': ' + Math.abs(T.f(x) - Tn(x)).toExponential(1)).join(',  ');
+    }
+    update();
+  }
+
   const WIDGETS = {
     explorer, epsgame, squeeze, quiz, classify, stepper, predict, vote, newton: newtonTable, zeno,
     fplot, approach, epsdelta, unitcircle, growth, contcheck, bisect, evt,
-    secant, slopetrace, zoomlin, numdiff, timer,
+    secant, slopetrace, zoomlin, numdiff, timer, taylor,
     prodrect, chainlines, expbase, sinnudge, derivcheck, autodiff,
     implicit, invslope, dtower, implot,
     graph, mvt, boxopt,
