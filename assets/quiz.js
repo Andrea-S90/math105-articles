@@ -10,6 +10,12 @@
  * questions, hints and answers), ?reset (forget the attempt on this device),
  * ?test (teacher trial run: ignores the class window, 5 minutes, name sent
  * as "[TEST] ...", kept apart from the real attempt on this device).
+ * Teacher access: the "Teacher access" link under the start form asks for
+ * the teacher password, checked by the Apps Script backend (script property
+ * TEACHER_PASSWORD, never stored in the site). It opens any quiz at any time
+ * (no window, no class code, full length) or the answers view; teacher
+ * attempts go to the "<quiz> teacher tests" tab, not to the students' results.
+ * The password is kept in this browser tab only (sessionStorage).
  * Without "endpoint" the quiz runs in demo mode: nothing leaves the device and
  * the student can download a CSV.
  */
@@ -21,7 +27,11 @@
   var cfg = JSON.parse(document.getElementById("quiz-data").textContent);
   var params = new URLSearchParams(location.search);
   var TEST = params.has("test");
-  var KEY = "math105-quiz-" + cfg.id + (TEST ? "-test" : "");
+  var TEACHER = false;  // teacher test attempt (password checked by the backend)
+  var PWKEY = "math105-quiz-teacher";
+  function key() { return "math105-quiz-" + cfg.id + (TEST ? "-test" : TEACHER ? "-teacher" : ""); }
+  function getPw() { try { return sessionStorage.getItem(PWKEY); } catch (e) { return null; } }
+  function setPw(v) { try { if (v) sessionStorage.setItem(PWKEY, v); else sessionStorage.removeItem(PWKEY); } catch (e) { /* ignore */ } }
   var LETTERS = "ABCDEFGH";
   var endpoint = (cfg.endpoint || "").trim();
   var state = null;
@@ -74,12 +84,12 @@
     var now = Date.now();
     if (!force && now - lastSave < 1500) return;
     lastSave = now;
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
+    try { localStorage.setItem(key(), JSON.stringify(state)); } catch (e) { /* private mode */ }
   }
   function load() {
-    try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; }
+    try { return JSON.parse(localStorage.getItem(key()) || "null"); } catch (e) { return null; }
   }
-  function clear() { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } }
+  function clear() { try { localStorage.removeItem(key()); } catch (e) { /* ignore */ } }
 
   function newState(name, code, closesAt) {
     return {
@@ -94,7 +104,7 @@
   }
   function deadline() {
     var d = CLOSES || state.startedAt + cfg.minutes * 60000;
-    if (state.closesAt && !TEST) d = Math.min(d, Date.parse(state.closesAt));
+    if (state.closesAt && !TEST && !TEACHER) d = Math.min(d, Date.parse(state.closesAt));
     return d;
   }
   function hintsUsed(it) { return it.h2 != null ? 2 : it.h1 != null ? 1 : 0; }
@@ -171,6 +181,11 @@
     card.appendChild(err);
     card.appendChild(el("p", { class: "muted" }, cfg.privacy ||
       "We record your name, your answers, the hints you open and the time you spend on each question. Only your teacher sees them."));
+    if (endpoint && !TEST) {
+      var tl = el("p", { class: "muted teacher-link" });
+      tl.appendChild(el("a", { href: "#", onclick: function (e) { e.preventDefault(); renderTeacherLogin(); } }, "Teacher access"));
+      card.appendChild(tl);
+    }
     root.appendChild(card);
     math(card);
 
@@ -339,7 +354,9 @@
   // ---------------------------------------------------------------- submit
   function payload() {
     return {
-      v: VERSION, quiz: cfg.id, attempt: state.attempt, name: (TEST ? "[TEST] " : "") + state.name, code: state.code,
+      v: VERSION, quiz: cfg.id, attempt: state.attempt, code: state.code,
+      name: (TEST ? "[TEST] " : TEACHER ? "[TEACHER] " : "") + state.name,
+      test: TEST || undefined, teacher: TEACHER ? (getPw() || "") : undefined,
       startedAt: new Date(state.startedAt).toISOString(),
       submittedAt: new Date(state.submittedAt).toISOString(),
       duration: secs(state.submittedAt - state.startedAt), endReason: state.endReason,
@@ -463,17 +480,110 @@
         download: cfg.id + "-" + state.name.replace(/\W+/g, "_") + ".csv" });
       document.body.appendChild(a); a.click(); a.remove();
     } }, "Download my answers (CSV)"));
+    if (TEACHER) {
+      row.appendChild(el("button", { type: "button", class: "btn", onclick: function () {
+        clear(); state = null; renderTeacherLogin();
+      } }, "New test attempt"));
+      row.appendChild(el("button", { type: "button", class: "btn ghost", onclick: leaveTeacher }, "Leave teacher mode"));
+    }
     card.appendChild(row);
     root.appendChild(card);
     math(card);
     renderStatus();
   }
 
+  // ---------------------------------------------------------------- teacher access
+  function leaveTeacher() {
+    clearInterval(tickTimer);
+    if (TEACHER) clear();
+    setPw(null); TEACHER = false; state = null;
+    OPENS = cfg.opensAt && !TEST ? Date.parse(cfg.opensAt) : null;
+    CLOSES = cfg.closesAt && !TEST ? Date.parse(cfg.closesAt) : null;
+    renderStart();
+  }
+  function enterTeacher() {
+    TEACHER = true; OPENS = null; CLOSES = null;
+  }
+  function renderTeacherLogin() {
+    clearInterval(tickTimer);
+    onQuestion = false;
+    root.innerHTML = "";
+    var card = el("div", { class: "card" });
+    card.appendChild(el("h1", null, esc(cfg.title) + " · teacher access"));
+    card.appendChild(el("p", { class: "sub" }, "Open this quiz at any time: no time window, no class code, " +
+      cfg.minutes + " minutes. Your attempt goes to the <b>" + esc(cfg.id) + " teacher tests</b> tab of the Sheet, " +
+      "not to the students' results."));
+    var pw = null;
+    if (!getPw()) {
+      card.appendChild(el("label", { for: "qz-pw" }, "Teacher password"));
+      pw = el("input", { type: "password", id: "qz-pw", autocomplete: "current-password", maxlength: 100 });
+      card.appendChild(pw);
+    }
+    card.appendChild(el("label", { for: "qz-tname" }, "Name on the test row"));
+    var nm = el("input", { type: "text", id: "qz-tname", maxlength: 80, value: "Teacher" });
+    card.appendChild(nm);
+    var err = el("div", { class: "err" }, "");
+    var row = el("div", { class: "row" });
+    var bTest = el("button", { class: "btn", type: "button" }, "Start a test attempt");
+    var bRev = el("button", { class: "btn ghost", type: "button" }, "Answers and hints");
+    row.appendChild(bTest); row.appendChild(bRev);
+    row.appendChild(el("span", { class: "spacer" }));
+    row.appendChild(el("button", { class: "btn ghost", type: "button", onclick: leaveTeacher },
+      getPw() ? "Leave teacher mode" : "Back"));
+    card.appendChild(row);
+    card.appendChild(err);
+    root.appendChild(card);
+    (pw || nm).focus();
+
+    function verify(then) {
+      var saved = getPw();
+      var p = saved || (pw ? pw.value : "");
+      if (!p) { err.textContent = "Please type the teacher password."; return; }
+      bTest.disabled = bRev.disabled = true;
+      err.textContent = "Checking…";
+      fetch(endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify({ action: "teacher", pw: p }) })
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          bTest.disabled = bRev.disabled = false;
+          if (!r.ok) {
+            if (saved) { setPw(null); renderTeacherLogin(); return; }
+            err.textContent = r.error || "Wrong password."; return;
+          }
+          if (r.now) skew = Date.parse(r.now) - Date.now();
+          setPw(p); err.textContent = ""; then();
+        })
+        .catch(function () {
+          bTest.disabled = bRev.disabled = false;
+          err.textContent = "No connection to the server. Try again.";
+        });
+    }
+    function start() {
+      verify(function () {
+        enterTeacher();
+        var n = nm.value.trim().replace(/\s+/g, " ") || "Teacher";
+        state = load();
+        if (!state || state.v !== VERSION || state.done) { clear(); state = newState(n, "", null); afterStart(); }
+        else { startClock(); renderQuestion(); }
+      });
+    }
+    bTest.addEventListener("click", start);
+    bRev.addEventListener("click", function () { verify(function () { renderTeacher(true); }); });
+    [pw, nm].forEach(function (i) {
+      if (i) i.addEventListener("keydown", function (e) { if (e.key === "Enter") start(); });
+    });
+  }
+
   // ---------------------------------------------------------------- teacher review
-  function renderTeacher() {
+  function renderTeacher(fromLogin) {
     root.innerHTML = "";
     var head = el("div", { class: "card" });
     head.appendChild(el("h1", null, esc(cfg.title) + " · teacher review"));
+    if (fromLogin) {
+      var hr = el("div", { class: "row" });
+      hr.appendChild(el("button", { type: "button", class: "btn ghost", onclick: renderTeacherLogin }, "Back to teacher access"));
+      head.appendChild(hr);
+    }
     head.appendChild(el("p", { class: "sub" }, cfg.questions.length + " questions, " + cfg.minutes +
       " min, results shown to students: " + esc(cfg.reveal || "score") + ". Collection: " +
       (endpoint ? "on" : "demo mode (no endpoint)") + "."));
@@ -504,6 +614,15 @@
   function boot() {
     if (params.has("reset")) clear();
     if (params.has("review")) { renderTeacher(); return; }
+    if (getPw() && !TEST) {
+      // a teacher attempt in progress in this tab: resume it
+      TEACHER = true;
+      var t = load();
+      if (t && t.v === VERSION) { enterTeacher(); state = t; skew = t.skew || 0;
+        if (t.done) { renderResults(); if (t.send !== "ok") send(); } else { startClock(); renderQuestion(); }
+        return; }
+      TEACHER = false;
+    }
     state = load();
     if (state && state.v !== VERSION) state = null;
     if (!state) { renderStart(); return; }

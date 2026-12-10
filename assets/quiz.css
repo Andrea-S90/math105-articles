@@ -6,8 +6,8 @@ body.quiz-page { font-size: 18px; background: var(--bg-alt); }
 .qz .sub { color: var(--muted); font-family: Inter, system-ui, sans-serif; font-size: .9rem; margin: 0 0 1rem; }
 .qz .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 18px 20px; margin: 14px 0; }
 .qz label { display: block; font-family: Inter, system-ui, sans-serif; font-size: .9rem; font-weight: 600; margin: .8rem 0 .25rem; }
-.qz input[type=text] { width: 100%; font: inherit; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; }
-.qz input[type=text]:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.qz input[type=text], .qz input[type=password] { width: 100%; font: inherit; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; }
+.qz input[type=text]:focus, .qz input[type=password]:focus { outline: 2px solid var(--accent); border-color: transparent; }
 .qz .btn { font-family: Inter, system-ui, sans-serif; font-size: .95rem; font-weight: 600; border-radius: 8px; padding: 9px 16px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
 .qz .btn.ghost { background: var(--surface); color: var(--accent); }
 .qz .btn.hint { background: var(--warn-soft); color: var(--warn); border-color: #e9c98e; }
@@ -53,3 +53,4 @@ body.quiz-page { font-size: 18px; background: var(--bg-alt); }
 .qz .status.ok { background: var(--good-soft); color: var(--good); }
 .qz .status.bad { background: var(--bad-soft); color: var(--bad); }
 .qz .banner { font-family: Inter, system-ui, sans-serif; font-size: .85rem; background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 6px 10px; }
+.qz .teacher-link { text-align: right; margin: .6rem 0 0; font-size: .8rem; }
