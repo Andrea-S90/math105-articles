@@ -2961,6 +2961,10 @@
       marks: [[0, 0, "min, f'(0) undefined"]] },
     cim: { tex: 'f(x)=x^3-3x\\ \\text{on}\\ [0,\\ 2]', f: (x) => x ** 3 - 3 * x, from: 0, to: 2, view: [-0.5, 2.5, -3, 3],
       marks: [[0, 0, 'f(0) = 0'], [1, -2, 'f(1) = −2, min'], [2, 2, 'f(2) = 2, max']] },
+    sk: { tex: 'f(x)=x^3-3x^2', f: (x) => x ** 3 - 3 * x ** 2, from: -1.2, to: 3.2, view: [-1.4, 3.4, -5.5, 3],
+      marks: [[0, 0, 'local max (0, 0)'], [1, -2, 'inflection (1, −2)'], [2, -4, 'local min (2, −4)']] },
+    xe: { tex: 'f(x)=x\\,e^{-x}', f: (x) => x * Math.exp(-x), from: -0.6, to: 6, view: [-0.8, 6.2, -1, 0.6],
+      marks: [[1, Math.exp(-1), 'max (1, 1/e)'], [2, 2 * Math.exp(-2), 'inflection (2, 2/e²)']] },
     x23: { tex: 'f(x)=x^{2/3}\\ \\text{on}\\ [-1,\\ 8]', f: (x) => Math.cbrt(x * x), from: -1, to: 8, view: [-1.6, 8.6, -0.6, 4.6],
       marks: [[-1, 1, 'f(−1) = 1'], [0, 0, 'f(0) = 0, min'], [8, 4, 'f(8) = 4, max']] },
   };
