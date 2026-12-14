@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Opening quiz · Session 11</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<link rel="stylesheet" href="../assets/quiz.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/quiz.js"></script>
+</head>
+<body class="quiz-page">
+<main class="qz" id="quiz"><p>Loading the quiz…</p></main>
+
+<!--
+  Opening quiz for Session 11 (Mon 14 Dec 2026), on Session 10 (little-o,
+  linear approximation, Taylor polynomials, Lagrange remainder). Window
+  9:00-9:20 Barcelona time. Before class: add a row "s11" to the Quizzes tab.
+  Teacher view: ?review
+-->
+<script type="application/json" id="quiz-data">
+{
+ "id": "s11",
+ "title": "Opening quiz · Session 11",
+ "subtitle": "Math105 Calculus 1 · on Session 10: little-o, linear approximation, Taylor polynomials, Lagrange remainder",
+ "opensAt": "2026-12-14T09:00:00+01:00",
+ "closesAt": "2026-12-14T09:20:00+01:00",
+ "minutes": 20,
+ "endpoint": "https://script.google.com/macros/s/AKfycbw_QAYWkBqJF1Ea5NZt21jYnsxmNO7jmKqT73RdtUa18Os3EUYmCFeylR4n5dLfc2LanA/exec",
+ "reveal": "score",
+ "intro": "<p>Alone, no notes, no AI. Pen and paper are fine. Each question has <b>up to two hints</b>: hint 1 says which idea to use, hint 2 does the first step and crosses out two wrong options. Using a hint is fine and does not lower your mark; it tells us what to revise. You can skip a question and come back to it; a locked answer is final.</p>",
+ "paths": [
+  {
+   "min": 5,
+   "max": 5,
+   "text": "Today's homework: try the <b>Open</b> path."
+  },
+  {
+   "min": 3,
+   "max": 4,
+   "text": "Today's homework: your choice of path."
+  },
+  {
+   "min": 0,
+   "max": 2,
+   "text": "Today's homework: take the <b>Guided</b> path, and reread §02–§03 of Session 10 tonight (approximation, Taylor, the remainder)."
+  }
+ ],
+ "questions": [
+  {
+   "id": "Q1",
+   "topic": "little-o",
+   "q": "As $x\\to0$, which of these is $o(x^2)$?",
+   "options": [
+    "$5x^2$",
+    "$x$",
+    "$x^3+x^4$",
+    "$1-\\cos x$"
+   ],
+   "answer": 2,
+   "hints": [
+    {
+     "text": "$f=o(x^2)$ means $\\frac{f(x)}{x^2}\\to0$ as $x\\to0$. Test each option."
+    },
+    {
+     "text": "$\\frac{5x^2}{x^2}=5$ and $\\frac{x}{x^2}=\\frac1x$: neither tends to $0$.",
+     "remove": [
+      0,
+      1
+     ]
+    }
+   ],
+   "why": "$\\frac{x^3+x^4}{x^2}=x+x^2\\to0$. $1-\\cos x\\approx\\frac12x^2$, so its ratio tends to $\\frac12$, not $0$."
+  },
+  {
+   "id": "Q2",
+   "topic": "linear approximation",
+   "q": "The linear approximation of $\\sqrt{x}$ at $a=9$ gives $\\sqrt{9.6}\\approx$",
+   "options": [
+    "$3.1$",
+    "$3.2$",
+    "$3.06$",
+    "$3.3$"
+   ],
+   "answer": 0,
+   "hints": [
+    {
+     "text": "$L(x)=f(a)+f'(a)(x-a)$ with $f(x)=\\sqrt x$."
+    },
+    {
+     "text": "$f(9)=3$, $f'(9)=\\frac1{2\\sqrt9}=\\frac16$, and $x-a=0.6$.",
+     "remove": [
+      1,
+      3
+     ]
+    }
+   ],
+   "why": "$3+\\frac{0.6}{6}=3.1$ (true value $3.0984$)."
+  },
+  {
+   "id": "Q3",
+   "topic": "Maclaurin polynomial",
+   "q": "The Maclaurin polynomial $T_3$ of $\\sin(2x)$ is",
+   "options": [
+    "$2x-\\frac{x^3}{6}$",
+    "$x-\\frac{x^3}{6}$",
+    "$2x-\\frac{8}{3}x^3$",
+    "$2x-\\frac43x^3$"
+   ],
+   "answer": 3,
+   "hints": [
+    {
+     "text": "Substitute $u=2x$ into $\\sin u=u-\\frac{u^3}{6}+o(u^3)$."
+    },
+    {
+     "text": "$u^3=(2x)^3=8x^3$, and $\\frac{8}{6}=\\frac43$.",
+     "remove": [
+      1,
+      2
+     ]
+    }
+   ],
+   "why": "$2x-\\frac{(2x)^3}{6}=2x-\\frac{8x^3}{6}=2x-\\frac43x^3$."
+  },
+  {
+   "id": "Q4",
+   "topic": "limits with Taylor",
+   "q": "$\\displaystyle\\lim_{x\\to0}\\frac{e^x-1-x}{x^2}=$",
+   "options": [
+    "$1$",
+    "$\\frac12$",
+    "$0$",
+    "$2$"
+   ],
+   "answer": 1,
+   "hints": [
+    {
+     "text": "Replace $e^x$ by $1+x+\\frac{x^2}{2}+o(x^2)$."
+    },
+    {
+     "text": "The top becomes $\\frac{x^2}{2}+o(x^2)$.",
+     "remove": [
+      2,
+      3
+     ]
+    }
+   ],
+   "why": "$\\frac{x^2/2+o(x^2)}{x^2}=\\frac12+o(1)\\to\\frac12$."
+  },
+  {
+   "id": "Q5",
+   "topic": "Lagrange remainder",
+   "q": "Using $|\\cos^{(4)}x|\\le1$, the Lagrange bound for $|\\sin(0.2)-T_3(0.2)|$ (with $T_3=x-\\frac{x^3}6$) is",
+   "options": [
+    "$\\frac{0.2^3}{3!}$",
+    "$0.2^4$",
+    "$\\frac{0.2^4}{4!}$",
+    "$\\frac{0.2^4}{3!}$"
+   ],
+   "answer": 2,
+   "hints": [
+    {
+     "text": "With $n=3$ the bound is $\\frac{M\\,|x|^{n+1}}{(n+1)!}$."
+    },
+    {
+     "text": "Here $M=1$, $n+1=4$, $x=0.2$.",
+     "remove": [
+      0,
+      1
+     ]
+    }
+   ],
+   "why": "$\\frac{1\\cdot0.2^4}{4!}\\approx6.7\\cdot10^{-5}$."
+  }
+ ]
+}
+</script>
+</body>
+</html>

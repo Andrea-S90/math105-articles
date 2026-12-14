@@ -3262,6 +3262,50 @@
     update();
   }
 
+  // ------------------------------------------------------- primitives: the family F + C (S11)
+  // Faint curves F + C for integer C, one highlighted curve (slider for C), equal slopes at x = 1,
+  // and the initial condition y(0) = y0 that picks one member of the family.
+  const PRIM = {
+    lin: { label: 'f(x) = 2x', tex: 'f(x)=2x', Ftex: 'x^2', f: (x) => 2 * x, F: (x) => x * x, view: [-2.5, 2.5, -4, 7] },
+    cos: { label: 'f(x) = cos x', tex: 'f(x)=\\cos x', Ftex: '\\sin x', f: Math.cos, F: Math.sin, view: [-6.5, 6.5, -4.5, 4.5] },
+    atan: { label: 'f(x) = 1/(1 + x²)', tex: 'f(x)=\\frac{1}{1+x^2}', Ftex: '\\arctan x', f: (x) => 1 / (1 + x * x), F: Math.atan, view: [-5, 5, -4.5, 4.5] },
+    exp: { label: 'f(x) = eˣ', tex: 'f(x)=e^x', Ftex: 'e^x', f: Math.exp, F: Math.exp, view: [-3, 2, -3.5, 8] },
+  };
+  function primfam(root) {
+    const keys = (root.dataset.funs || 'lin,cos,atan,exp').split(',');
+    const y0 = +(root.dataset.y0 ?? 1);
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: PRIM[k].label })));
+    const cS = slider('C', { min: -3, max: 3, step: 0.1, value: 0 }, update);
+    const formula = h('div', { class: 'formula' });
+    const box = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'All primitives of f: the family F(x) + C' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, cS.wrap), formula, box, readout);
+    const plot = makeFPlot(box, 640, +(root.dataset.h || 300));
+    sel.addEventListener('change', update);
+    function update() {
+      const P = PRIM[sel.value];
+      const C = +cS.input.value;
+      cS.out.textContent = C.toFixed(1);
+      const curves = [];
+      const paths = [];
+      const xt = 1, m = P.f(xt), dx = 0.35 * (P.view[1] - P.view[0]) / 10;
+      for (let k = -3; k <= 3; k++) {
+        curves.push({ f: (x) => P.F(x) + k, cls: 'faint' });
+        paths.push({ pts: [[xt - dx, P.F(xt) + k - m * dx], [xt + dx, P.F(xt) + k + m * dx]], cls: 'tangent' });
+      }
+      curves.push({ f: (x) => P.F(x) + C, cls: 'trace' });
+      const Cfit = y0 - P.F(0);
+      tex(formula, '\\int ' + P.tex.slice(5) + '\\,dx = ' + P.Ftex + ' + C' + ',\\qquad C=' + C.toFixed(1), true);
+      plot.draw({ view: P.view, curves, paths, dots: [[0, y0]] });
+      readout.textContent = 'At x = 1 every curve has the same slope f(1) = ' + m.toFixed(3)
+        + '.  The curve through (0, ' + y0 + ') has C = ' + (+Cfit.toFixed(3))
+        + (Math.abs(C - Cfit) < 0.05 ? '  ✓ this one.' : '.');
+    }
+    update();
+  }
+
   const WIDGETS = {
     explorer, epsgame, squeeze, quiz, classify, stepper, predict, vote, newton: newtonTable, zeno,
     fplot, approach, epsdelta, unitcircle, growth, contcheck, bisect, evt,
@@ -3269,7 +3313,7 @@
     prodrect, chainlines, expbase, sinnudge, derivcheck, autodiff,
     implicit, invslope, dtower, implot,
     graph, mvt, boxopt,
-    linked,
+    linked, primfam,
   };
 
   // Scale down slides that are taller than the screen (not on phones).
