@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Opening quiz · Session 12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<link rel="stylesheet" href="../assets/quiz.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/quiz.js"></script>
+</head>
+<body class="quiz-page">
+<main class="qz" id="quiz"><p>Loading the quiz…</p></main>
+
+<!--
+  Opening quiz for Session 12 (Tue 15 Dec 2026), on Session 11 (primitives,
+  IVPs, substitution). Window 9:00-9:20 Barcelona time. Before class: add a
+  row "s12" to the Quizzes tab of the Sheet the endpoint writes to.
+  Teacher view: ?review
+-->
+<script type="application/json" id="quiz-data">
+{
+ "id": "s12",
+ "title": "Opening quiz · Session 12",
+ "subtitle": "Math105 Calculus 1 · on Session 11: primitives, initial value problems, substitution",
+ "opensAt": "2026-12-15T09:00:00+01:00",
+ "closesAt": "2026-12-15T09:20:00+01:00",
+ "minutes": 20,
+ "endpoint": "https://script.google.com/macros/s/AKfycbw_QAYWkBqJF1Ea5NZt21jYnsxmNO7jmKqT73RdtUa18Os3EUYmCFeylR4n5dLfc2LanA/exec",
+ "reveal": "score",
+ "intro": "<p>Alone, no notes, no AI. Pen and paper are fine. Each question has <b>up to two hints</b>: hint 1 says which idea to use, hint 2 does the first step and crosses out two wrong options. Using a hint is fine and does not lower your mark; it tells us what to revise. You can skip a question and come back to it; a locked answer is final.</p>",
+ "paths": [
+  {
+   "min": 5,
+   "max": 5,
+   "text": "Today's homework: try the <b>Open</b> path."
+  },
+  {
+   "min": 3,
+   "max": 4,
+   "text": "Today's homework: your choice of path."
+  },
+  {
+   "min": 0,
+   "max": 2,
+   "text": "Today's homework: take the <b>Guided</b> path, and reread §02 and §04 of Session 11 tonight (the table, substitution)."
+  }
+ ],
+ "questions": [
+  {
+   "id": "Q1",
+   "topic": "basic primitives",
+   "q": "$\\displaystyle\\int\\Big(3x^2+\\frac1x\\Big)dx=$",
+   "options": [
+    "$6x-\\frac1{x^2}+C$",
+    "$x^3-\\frac1{x^2}+C$",
+    "$\\frac{x^3}{3}+\\ln|x|+C$",
+    "$x^3+\\ln|x|+C$"
+   ],
+   "answer": 3,
+   "hints": [
+    {
+     "text": "Use $\\int x^n\\,dx=\\frac{x^{n+1}}{n+1}$ and $\\int\\frac1x\\,dx=\\ln|x|$, term by term."
+    },
+    {
+     "text": "$\\int3x^2\\,dx=x^3$. Options with derivatives ($6x$, $-\\frac1{x^2}$) go the wrong way.",
+     "remove": [
+      0,
+      1
+     ]
+    }
+   ],
+   "why": "Check: $(x^3+\\ln|x|)'=3x^2+\\frac1x$."
+  },
+  {
+   "id": "Q2",
+   "topic": "initial value problem",
+   "q": "The solution of $y'=\\cos x$, $y(0)=2$ is",
+   "options": [
+    "$y=\\sin x+1$",
+    "$y=\\sin x+2$",
+    "$y=-\\sin x+2$",
+    "$y=\\cos x+1$"
+   ],
+   "answer": 1,
+   "hints": [
+    {
+     "text": "Find all primitives $y=F(x)+C$, then use $y(0)=2$ to find $C$."
+    },
+    {
+     "text": "$y=\\sin x+C$ and $\\sin0=0$.",
+     "remove": [
+      2,
+      3
+     ]
+    }
+   ],
+   "why": "$y=\\sin x+C$, $y(0)=C=2$."
+  },
+  {
+   "id": "Q3",
+   "topic": "substitution",
+   "q": "$\\displaystyle\\int x^2(x^3+1)^4\\,dx=$",
+   "options": [
+    "$\\frac{(x^3+1)^5}{15}+C$",
+    "$\\frac{(x^3+1)^5}{5}+C$",
+    "$\\frac{x^3(x^3+1)^5}{15}+C$",
+    "$3x^2(x^3+1)^5+C$"
+   ],
+   "answer": 0,
+   "hints": [
+    {
+     "text": "Take $u=x^3+1$: its derivative $3x^2$ is (almost) the factor in front."
+    },
+    {
+     "text": "$du=3x^2\\,dx$, so $x^2\\,dx=\\frac13du$ and the integral is $\\frac13\\int u^4\\,du$.",
+     "remove": [
+      2,
+      3
+     ]
+    }
+   ],
+   "why": "$\\frac13\\cdot\\frac{u^5}{5}=\\frac{(x^3+1)^5}{15}$. Option B forgets the $\\frac13$."
+  },
+  {
+   "id": "Q4",
+   "topic": "linear substitution",
+   "q": "$\\displaystyle\\int e^{3x}\\,dx=$",
+   "options": [
+    "$3e^{3x}+C$",
+    "$e^{3x}+C$",
+    "$\\frac13e^{3x}+C$",
+    "$\\frac{e^{3x+1}}{3x+1}+C$"
+   ],
+   "answer": 2,
+   "hints": [
+    {
+     "text": "Substitute $u=3x$, $du=3\\,dx$."
+    },
+    {
+     "text": "$dx=\\frac13du$, so the integral is $\\frac13\\int e^u\\,du$.",
+     "remove": [
+      0,
+      3
+     ]
+    }
+   ],
+   "why": "Check: $\\big(\\frac13e^{3x}\\big)'=e^{3x}$."
+  },
+  {
+   "id": "Q5",
+   "topic": "the g'/g pattern",
+   "q": "$\\displaystyle\\int\\frac{x}{x^2+4}\\,dx=$",
+   "options": [
+    "$\\ln(x^2+4)+C$",
+    "$\\frac12\\ln(x^2+4)+C$",
+    "$\\frac12\\arctan\\frac x2+C$",
+    "$\\frac{x^2}{2}\\ln(x^2+4)+C$"
+   ],
+   "answer": 1,
+   "hints": [
+    {
+     "text": "The derivative of the bottom, $2x$, is almost the top: take $u=x^2+4$."
+    },
+    {
+     "text": "$du=2x\\,dx$, so $x\\,dx=\\frac12du$ and the integral is $\\frac12\\int\\frac{du}{u}$.",
+     "remove": [
+      2,
+      3
+     ]
+    }
+   ],
+   "why": "$\\frac12\\ln|u|=\\frac12\\ln(x^2+4)$ ($x^2+4>0$)."
+  }
+ ]
+}
+</script>
+</body>
+</html>

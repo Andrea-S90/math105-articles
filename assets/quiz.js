@@ -44,6 +44,10 @@
   var OPENS = cfg.opensAt && !TEST ? Date.parse(cfg.opensAt) : null;
   var CLOSES = cfg.closesAt && !TEST ? Date.parse(cfg.closesAt) : null;
   if (TEST) cfg.minutes = 5;
+  // Practice quizzes: "minutes" 0 or missing and no closesAt = no time limit
+  // (the clock shows the time spent); "classCode": false = no class code.
+  var UNTIMED = !cfg.minutes && !cfg.closesAt;
+  var NOCODE = cfg.classCode === false;
   function hhmm(t) {
     return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }  // active time counts only while a question is shown
@@ -103,6 +107,7 @@
     };
   }
   function deadline() {
+    if (UNTIMED && !TEST) return Infinity;
     var d = CLOSES || state.startedAt + cfg.minutes * 60000;
     if (state.closesAt && !TEST && !TEACHER) d = Math.min(d, Date.parse(state.closesAt));
     return d;
@@ -129,9 +134,10 @@
     var left = deadline() - now();
     var c = root.querySelector(".clock");
     if (c) {
-      var s = Math.max(0, Math.ceil(left / 1000));
+      var s = isFinite(left) ? Math.max(0, Math.ceil(left / 1000))
+                             : Math.floor((now() - state.startedAt) / 1000);
       c.textContent = Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
-      c.classList.toggle("low", s <= 60);
+      c.classList.toggle("low", isFinite(left) && s <= 60);
     }
     if (left <= 0) { finish("timeout"); return; }
     save();
@@ -164,7 +170,7 @@
     var name = el("input", { type: "text", id: "qz-name", autocomplete: "name", maxlength: 80 });
     card.appendChild(name);
     var code = null;
-    if (endpoint) {
+    if (endpoint && !NOCODE) {
       card.appendChild(el("label", { for: "qz-code" }, "Class code (on the projector)"));
       code = el("input", { type: "text", id: "qz-code", autocomplete: "off", maxlength: 20,
                            autocapitalize: "characters" });
@@ -176,7 +182,7 @@
     row.appendChild(go);
     row.appendChild(el("span", { class: "muted" }, cfg.questions.length + " questions · " +
       (CLOSES ? hhmm(OPENS || CLOSES) + "–" + hhmm(CLOSES) + ", same end time for everyone"
-              : cfg.minutes + " minutes") + " · up to 2 hints each"));
+              : UNTIMED ? "no time limit" : cfg.minutes + " minutes") + " · up to 2 hints each"));
     card.appendChild(row);
     card.appendChild(err);
     card.appendChild(el("p", { class: "muted" }, cfg.privacy ||
@@ -511,7 +517,7 @@
     var card = el("div", { class: "card" });
     card.appendChild(el("h1", null, esc(cfg.title) + " · teacher access"));
     card.appendChild(el("p", { class: "sub" }, "Open this quiz at any time: no time window, no class code, " +
-      cfg.minutes + " minutes. Your attempt goes to the <b>" + esc(cfg.id) + " teacher tests</b> tab of the Sheet, " +
+      (UNTIMED ? "no time limit" : cfg.minutes + " minutes") + ". Your attempt goes to the <b>" + esc(cfg.id) + " teacher tests</b> tab of the Sheet, " +
       "not to the students' results."));
     var pw = null;
     if (!getPw()) {
@@ -584,8 +590,8 @@
       hr.appendChild(el("button", { type: "button", class: "btn ghost", onclick: renderTeacherLogin }, "Back to teacher access"));
       head.appendChild(hr);
     }
-    head.appendChild(el("p", { class: "sub" }, cfg.questions.length + " questions, " + cfg.minutes +
-      " min, results shown to students: " + esc(cfg.reveal || "score") + ". Collection: " +
+    head.appendChild(el("p", { class: "sub" }, cfg.questions.length + " questions, " + (UNTIMED ? "no time limit" : cfg.minutes + " min") +
+      ", results shown to students: " + esc(cfg.reveal || "score") + ". Collection: " +
       (endpoint ? "on" : "demo mode (no endpoint)") + "."));
     root.appendChild(head);
     cfg.questions.forEach(function (q, i) {
