@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Opening quiz · Session 13</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<link rel="stylesheet" href="../assets/quiz.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/quiz.js"></script>
+</head>
+<body class="quiz-page">
+<main class="qz" id="quiz"><p>Loading the quiz…</p></main>
+
+<!--
+  Opening quiz for Session 13 (Wed 16 Dec 2026), on Session 12 (integration
+  by parts, partial fractions, strategy). Window 9:00-9:20 Barcelona time.
+  Before class: INSERT a new row "s13" in the Quizzes tab of the Sheet the
+  endpoint writes to (never type over an existing row).
+  Teacher view: ?review
+-->
+<script type="application/json" id="quiz-data">
+{
+ "id": "s13",
+ "title": "Opening quiz · Session 13",
+ "subtitle": "Math105 Calculus 1 · on Session 12: integration by parts, partial fractions, choosing a method",
+ "opensAt": "2026-12-16T09:00:00+01:00",
+ "closesAt": "2026-12-16T09:20:00+01:00",
+ "minutes": 20,
+ "endpoint": "https://script.google.com/macros/s/AKfycbw_QAYWkBqJF1Ea5NZt21jYnsxmNO7jmKqT73RdtUa18Os3EUYmCFeylR4n5dLfc2LanA/exec",
+ "reveal": "score",
+ "intro": "<p>Alone, no notes, no AI. Pen and paper are fine. Each question has <b>up to two hints</b>: hint 1 says which idea to use, hint 2 does the first step and crosses out two wrong options. Using a hint is fine and does not lower your mark; it tells us what to revise. You can skip a question and come back to it; a locked answer is final.</p>",
+ "paths": [
+  {
+   "min": 5,
+   "max": 5,
+   "text": "Today's homework: try the <b>Open</b> path."
+  },
+  {
+   "min": 3,
+   "max": 4,
+   "text": "Today's homework: your choice of path."
+  },
+  {
+   "min": 0,
+   "max": 2,
+   "text": "Today's homework: take the <b>Guided</b> path, and reread §01 and §02 of Session 12 tonight (parts, partial fractions)."
+  }
+ ],
+ "questions": [
+  {
+   "id": "Q1",
+   "topic": "parts: x e^{3x}",
+   "q": "$\\displaystyle\\int x\\,e^{3x}\\,dx=$",
+   "options": [
+    "$\\big(\\frac x3+\\frac19\\big)e^{3x}+C$",
+    "$\\big(\\frac x3-\\frac19\\big)e^{3x}+C$",
+    "$\\frac{x^2}{6}e^{3x}+C$",
+    "$(3x-1)e^{3x}+C$"
+   ],
+   "answer": 1,
+   "hints": [
+    {
+     "text": "Parts: $\\int u\\,dv=uv-\\int v\\,du$ with $u=x$, $dv=e^{3x}dx$."
+    },
+    {
+     "text": "$du=dx$, $v=\\frac13e^{3x}$: $\\ \\frac x3e^{3x}-\\frac13\\int e^{3x}\\,dx$.",
+     "remove": [
+      2,
+      3
+     ]
+    }
+   ],
+   "why": "$\\frac x3e^{3x}-\\frac19e^{3x}+C$. Check: $\\big((\\frac x3-\\frac19)e^{3x}\\big)'=\\frac13e^{3x}+(x-\\frac13)e^{3x}=xe^{3x}$."
+  },
+  {
+   "id": "Q2",
+   "topic": "parts: x^2 ln x",
+   "q": "$\\displaystyle\\int x^2\\ln x\\,dx=$",
+   "options": [
+    "$\\frac{x^3}{3}\\ln x+C$",
+    "$2x\\ln x+x+C$",
+    "$\\frac{x^3}{3}\\ln x-\\frac{x^3}{9}+C$",
+    "$\\frac{x^3}{3}\\ln x-\\frac{x^3}{3}+C$"
+   ],
+   "answer": 2,
+   "hints": [
+    {
+     "text": "LIATE: the logarithm goes into $u$. Take $u=\\ln x$, $dv=x^2\\,dx$."
+    },
+    {
+     "text": "$du=\\frac{dx}{x}$, $v=\\frac{x^3}{3}$: $\\ \\frac{x^3}{3}\\ln x-\\int\\frac{x^2}{3}\\,dx$.",
+     "remove": [
+      0,
+      1
+     ]
+    }
+   ],
+   "why": "$\\int\\frac{x^2}{3}\\,dx=\\frac{x^3}{9}$. Check by differentiating: $x^2\\ln x+\\frac{x^2}{3}-\\frac{x^2}{3}$."
+  },
+  {
+   "id": "Q3",
+   "topic": "partial fractions",
+   "q": "$\\dfrac{x+7}{(x-1)(x+3)}=$",
+   "options": [
+    "$\\frac{2}{x-1}-\\frac{1}{x+3}$",
+    "$\\frac{2}{x-1}+\\frac{1}{x+3}$",
+    "$\\frac{8}{x-1}+\\frac{4}{x+3}$",
+    "$\\frac{1}{x-1}+\\frac{1}{x+3}$"
+   ],
+   "answer": 0,
+   "hints": [
+    {
+     "text": "Write $x+7=A(x+3)+B(x-1)$ and plug in the roots $x=1$ and $x=-3$."
+    },
+    {
+     "text": "$x=1$: $8=4A$, so $A=2$. Now $x=-3$.",
+     "remove": [
+      2,
+      3
+     ]
+    }
+   ],
+   "why": "$x=-3$: $4=-4B$, so $B=-1$."
+  },
+  {
+   "id": "Q4",
+   "topic": "partial fractions: integral",
+   "q": "$\\displaystyle\\int\\frac{dx}{x(x+1)}=$",
+   "options": [
+    "$\\ln|x^2+x|+C$",
+    "$\\ln|x+1|-\\ln|x|+C$",
+    "$\\frac1x-\\frac1{x+1}+C$",
+    "$\\ln|x|-\\ln|x+1|+C$"
+   ],
+   "answer": 3,
+   "hints": [
+    {
+     "text": "Decompose first: $\\frac{1}{x(x+1)}=\\frac Ax+\\frac B{x+1}$."
+    },
+    {
+     "text": "$\\frac{1}{x(x+1)}=\\frac1x-\\frac1{x+1}$. Integrate each piece.",
+     "remove": [
+      0,
+      2
+     ]
+    }
+   ],
+   "why": "$\\int\\frac{dx}{x}=\\ln|x|$ and $\\int\\frac{dx}{x+1}=\\ln|x+1|$. (The top is not the derivative of the bottom, so $\\ln|x^2+x|$ is wrong.)"
+  },
+  {
+   "id": "Q5",
+   "topic": "strategy",
+   "q": "The first method to try for $\\displaystyle\\int x\\cos(x^2)\\,dx$ is",
+   "options": [
+    "parts with $u=x$",
+    "substitution $u=x^2$",
+    "parts with $u=\\cos(x^2)$",
+    "partial fractions"
+   ],
+   "answer": 1,
+   "hints": [
+    {
+     "text": "Look for a function inside another whose derivative is (almost) a factor."
+    },
+    {
+     "text": "Inside: $x^2$; its derivative $2x$ is a factor up to the constant.",
+     "remove": [
+      2,
+      3
+     ]
+    }
+   ],
+   "why": "$u=x^2$, $du=2x\\,dx$: $\\frac12\\int\\cos u\\,du=\\frac12\\sin(x^2)+C$."
+  }
+ ]
+}
+</script>
+</body>
+</html>

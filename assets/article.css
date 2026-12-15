@@ -249,6 +249,9 @@ footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line);
 /* phones: no forced full-screen slides */
 /* ---- function plots (Session 2+) */
 svg.plot .curve { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; }
+svg.plot .rrect { stroke-width: 1; }
+svg.plot .rrect.pos { fill: var(--accent); fill-opacity: .22; stroke: var(--accent); }
+svg.plot .rrect.neg { fill: var(--bad); fill-opacity: .22; stroke: var(--bad); }
 svg.plot .curve.faint { stroke: var(--muted); stroke-width: 1.6; opacity: .45; }
 svg.plot .curve.good { stroke: var(--good); stroke-width: 3.6; }
 svg.plot .curve.bad { stroke: var(--bad); stroke-width: 3.6; }

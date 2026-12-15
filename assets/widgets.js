@@ -3306,6 +3306,63 @@
     update();
   }
 
+  // ------------------------------------------------------- Riemann sums (S13)
+  // f on [a, b] with n rectangles (left / right / midpoint); signed colours;
+  // readout: the sum, the exact integral, the error.
+  const RIEMANN = {
+    sq: { label: 'x² on [0, 1]', tex: '\\int_0^1 x^2\\,dx', f: (x) => x * x, a: 0, b: 1, exact: 1 / 3, exactTex: '1/3', view: [-0.1, 1.1, -0.15, 1.15] },
+    sin: { label: 'sin x on [0, 2π]', tex: '\\int_0^{2\\pi}\\sin x\\,dx', f: Math.sin, a: 0, b: 2 * Math.PI, exact: 0, exactTex: '0', view: [-0.3, 6.6, -1.3, 1.3] },
+    recip: { label: '1/x on [1, 3]', tex: '\\int_1^3 \\frac{dx}{x}', f: (x) => 1 / x, a: 1, b: 3, exact: Math.log(3), exactTex: 'ln 3', view: [0.8, 3.2, -0.1, 1.15] },
+    bump: { label: 'e^(−x²) on [0, 2]', tex: '\\int_0^2 e^{-x^2}\\,dx', f: (x) => Math.exp(-x * x), a: 0, b: 2, exact: 0.8820813907624215, exactTex: '0.882081… (no formula)', view: [-0.1, 2.1, -0.1, 1.15] },
+  };
+  function riemann(root) {
+    const keys = (root.dataset.funs || 'sq,sin,recip,bump').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: RIEMANN[k].label })));
+    const rule = h('select', { 'aria-label': 'Choose the sample point' },
+      ...[['left', 'left endpoints'], ['right', 'right endpoints'], ['mid', 'midpoints']].map(([v, t]) => h('option', { value: v, text: t })));
+    if (root.dataset.rule) rule.value = root.dataset.rule;
+    const nS = slider('n', { min: 1, max: 100, value: +(root.dataset.n || 4) }, update);
+    const formula = h('div', { class: 'formula' });
+    const box = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'Riemann sums: n rectangles under f' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, rule, nS.wrap), formula, box, readout);
+    const plot = makeFPlot(box, 640, +(root.dataset.h || 300));
+    sel.addEventListener('change', update);
+    rule.addEventListener('change', update);
+    function update() {
+      const R = RIEMANN[sel.value];
+      const n = +nS.input.value;
+      nS.out.textContent = n;
+      const dx = (R.b - R.a) / n;
+      const off = rule.value === 'left' ? 0 : rule.value === 'right' ? 1 : 0.5;
+      const rects = [];
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const xl = R.a + i * dx;
+        const y = R.f(xl + off * dx);
+        sum += y * dx;
+        rects.push([xl, y]);
+      }
+      const name = { left: 'L', right: 'R', mid: 'M' }[rule.value];
+      tex(formula, name + '_{' + n + '}=\\sum_{i=1}^{' + n + '} f(x_i^*)\\,\\Delta x\\;\\approx\\;' + R.tex + ',\\qquad \\Delta x=\\tfrac{b-a}{n}=' + (+dx.toFixed(4)), true);
+      plot.draw({ view: R.view, curves: [{ f: R.f, from: R.view[0] > 0 ? R.view[0] : undefined }] });
+      const area = plot.svg.querySelector('g[clip-path]');
+      const g = s('g', null);
+      area.insertBefore(g, area.firstChild);
+      const Y0 = plot.Y(0);
+      for (const [xl, y] of rects) {
+        const top = Math.min(plot.Y(y), Y0);
+        s('rect', { x: plot.X(xl), y: top, width: Math.max(0.5, plot.X(xl + dx) - plot.X(xl)), height: Math.abs(plot.Y(y) - Y0),
+          class: 'rrect ' + (y >= 0 ? 'pos' : 'neg') }, g);
+      }
+      readout.textContent = name + n + ' = ' + (Math.abs(sum) < 5e-6 ? 0 : sum).toFixed(5) + ',   exact = ' + R.exactTex
+        + ',   error = ' + Math.abs(sum - R.exact).toExponential(2);
+    }
+    update();
+  }
+
   const WIDGETS = {
     explorer, epsgame, squeeze, quiz, classify, stepper, predict, vote, newton: newtonTable, zeno,
     fplot, approach, epsdelta, unitcircle, growth, contcheck, bisect, evt,
@@ -3313,7 +3370,7 @@
     prodrect, chainlines, expbase, sinnudge, derivcheck, autodiff,
     implicit, invslope, dtower, implot,
     graph, mvt, boxopt,
-    linked, primfam,
+    linked, primfam, riemann,
   };
 
   // Scale down slides that are taller than the screen (not on phones).
