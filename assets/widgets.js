@@ -3363,6 +3363,63 @@
     update();
   }
 
+  // ------------------------------------------------------- sums vs integrals (S14)
+  // Bars of height f(i), i = 1..n, each of width 1, drawn on [i, i+1] or on
+  // [i-1, i], against the curve y = f(x). Readout: the sum, the integral
+  // from 1 to n and their difference (H_n - ln n -> 0.5772..., Euler's gamma).
+  const SUMINT = {
+    recip: { label: '1/i  (harmonic numbers Hₙ)', stex: 'H_n=\\sum_{i=1}^{n}\\frac1i', itex: '\\int_1^n\\frac{dx}{x}=\\ln n', f: (x) => 1 / x, I: (n) => Math.log(n), from: 0.45, ymax: 1.25, nmax: 40 },
+    log: { label: 'ln i  (ln n!)', stex: '\\ln n!=\\sum_{i=1}^{n}\\ln i', itex: '\\int_1^n\\ln x\\,dx=n\\ln n-n+1', f: Math.log, I: (n) => n * Math.log(n) - n + 1, from: 0.6, nmax: 40 },
+    sqrt: { label: '√i', stex: '\\sum_{i=1}^{n}\\sqrt i', itex: '\\int_1^n\\sqrt x\\,dx=\\tfrac23\\big(n^{3/2}-1\\big)', f: Math.sqrt, I: (n) => (2 / 3) * (n ** 1.5 - 1), from: 0, nmax: 40 },
+    sq: { label: 'i²  (nested loops)', stex: '\\sum_{i=1}^{n}i^2', itex: '\\int_1^n x^2\\,dx=\\tfrac{n^3-1}{3}', f: (x) => x * x, I: (n) => (n ** 3 - 1) / 3, from: 0, nmax: 30 },
+  };
+  function sumint(root) {
+    const keys = (root.dataset.funs || 'recip,log,sqrt,sq').split(',');
+    const sel = h('select', { 'aria-label': 'Choose a function' },
+      ...keys.map((k) => h('option', { value: k, text: SUMINT[k].label })));
+    const place = h('select', { 'aria-label': 'Where to draw the bars' },
+      h('option', { value: 'right', text: 'bar i on [i, i+1]' }), h('option', { value: 'left', text: 'bar i on [i−1, i]' }));
+    if (root.dataset.place) place.value = root.dataset.place;
+    const nS = slider('n', { min: 1, max: 40, value: +(root.dataset.n || 8) }, update);
+    const formula = h('div', { class: 'formula' });
+    const box = h('div');
+    const readout = h('div', { class: 'readout' });
+    root.append(h('div', { class: 'w-title', text: root.dataset.title || 'A sum is a Riemann sum with Δx = 1' }),
+      h('div', { class: 'controls' }, keys.length > 1 ? sel : null, place, nS.wrap), formula, box, readout);
+    const plot = makeFPlot(box, 640, +(root.dataset.h || 300));
+    sel.addEventListener('change', () => { nS.input.max = SUMINT[sel.value].nmax; update(); });
+    place.addEventListener('change', update);
+    nS.input.max = SUMINT[sel.value].nmax;
+    function update() {
+      const F = SUMINT[sel.value];
+      const n = Math.min(+nS.input.value, F.nmax);
+      nS.out.textContent = n;
+      let sum = 0;
+      for (let i = 1; i <= n; i++) sum += F.f(i);
+      const ymax = F.ymax || F.f(n + 1) * 1.08;
+      const x1 = n + 1.6;
+      const view = [-0.04 * x1, x1, -0.06 * ymax, ymax];
+      tex(formula, F.stex + '\\quad\\text{vs}\\quad ' + F.itex, true);
+      plot.draw({ view, curves: [{ f: F.f, from: F.from }] });
+      const area = plot.svg.querySelector('g[clip-path]');
+      const g = s('g', null);
+      area.insertBefore(g, area.firstChild);
+      const Y0 = plot.Y(0);
+      const shift = place.value === 'right' ? 0 : -1;
+      for (let i = 1; i <= n; i++) {
+        const y = F.f(i);
+        const xl = i + shift;
+        s('rect', { x: plot.X(xl), y: Math.min(plot.Y(y), Y0), width: Math.max(0.5, plot.X(xl + 1) - plot.X(xl)),
+          height: Math.abs(plot.Y(y) - Y0), class: 'rrect pos' }, g);
+      }
+      const I = F.I(n);
+      const big = (v) => (Math.abs(v) >= 1e4 ? v.toExponential(3) : v.toFixed(4));
+      readout.textContent = 'sum = ' + big(sum) + ',   integral 1→n = ' + big(I)
+        + ',   sum − integral = ' + big(sum - I) + (I > 0 ? ',   sum / integral = ' + (sum / I).toFixed(4) : '');
+    }
+    update();
+  }
+
   const WIDGETS = {
     explorer, epsgame, squeeze, quiz, classify, stepper, predict, vote, newton: newtonTable, zeno,
     fplot, approach, epsdelta, unitcircle, growth, contcheck, bisect, evt,
@@ -3370,7 +3427,7 @@
     prodrect, chainlines, expbase, sinnudge, derivcheck, autodiff,
     implicit, invslope, dtower, implot,
     graph, mvt, boxopt,
-    linked, primfam, riemann,
+    linked, primfam, riemann, sumint,
   };
 
   // Scale down slides that are taller than the screen (not on phones).

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Opening quiz · Session 14</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<link rel="stylesheet" href="../assets/quiz.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/quiz.js"></script>
+</head>
+<body class="quiz-page">
+<main class="qz" id="quiz"><p>Loading the quiz…</p></main>
+
+<!--
+  Opening quiz for Session 14 (Thu 17 Dec 2026), on Session 13 (Riemann
+  sums, definite integrals, FTC). Window 9:00-9:20 Barcelona time.
+  Before class: INSERT a new row "s14" in the Quizzes tab of the Sheet the
+  endpoint writes to (never type over an existing row).
+  Teacher view: ?review
+-->
+<script type="application/json" id="quiz-data">
+{
+ "id": "s14",
+ "title": "Opening quiz · Session 14",
+ "subtitle": "Math105 Calculus 1 · on Session 13: Riemann sums, definite integrals, the Fundamental Theorem",
+ "opensAt": "2026-12-17T09:00:00+01:00",
+ "closesAt": "2026-12-17T09:20:00+01:00",
+ "minutes": 20,
+ "endpoint": "https://script.google.com/macros/s/AKfycbw_QAYWkBqJF1Ea5NZt21jYnsxmNO7jmKqT73RdtUa18Os3EUYmCFeylR4n5dLfc2LanA/exec",
+ "reveal": "score",
+ "intro": "<p>Alone, no notes, no AI. Pen and paper are fine. Each question has <b>up to two hints</b>: hint 1 says which idea to use, hint 2 does the first step and crosses out two wrong options. Using a hint is fine and does not lower your mark; it tells us what to revise. You can skip a question and come back to it; a locked answer is final.</p>",
+ "paths": [
+  {
+   "min": 5,
+   "max": 5,
+   "text": "Session 13 is solid. For the final, spend tonight on the sessions of the mock final problems you miss."
+  },
+  {
+   "min": 3,
+   "max": 4,
+   "text": "Good. Tonight, redo the questions you missed with the explanations, then the mock final list."
+  },
+  {
+   "min": 0,
+   "max": 2,
+   "text": "Tonight, reread §02 and §03 of Session 13 (definite integral, FTC) and redo Sheet 13 Part B before the rest of your revision."
+  }
+ ],
+ "questions": [
+  {
+   "id": "Q1",
+   "topic": "midpoint sum",
+   "q": "Midpoint sum $M_2$ for $f(x)=x^2$ on $[0,2]$:",
+   "options": [
+    "$5$",
+    "$2.5$",
+    "$1$",
+    "$\\frac83$"
+   ],
+   "answer": 1,
+   "hints": [
+    {
+     "text": "$\\Delta x=\\frac{2-0}{2}=1$; the midpoints of $[0,1]$ and $[1,2]$ are $0.5$ and $1.5$."
+    },
+    {
+     "text": "$M_2=\\big(f(0.5)+f(1.5)\\big)\\cdot1=0.25+2.25$.",
+     "remove": [
+      0,
+      2
+     ]
+    }
+   ],
+   "why": "$0.25+2.25=2.5$. ($5$ is $R_2$, $1$ is $L_2$, $\\frac83$ is the exact integral.)"
+  },
+  {
+   "id": "Q2",
+   "topic": "net signed area",
+   "q": "$\\displaystyle\\int_{-1}^{2}(x-1)\\,dx=$",
+   "options": [
+    "$\\frac52$",
+    "$\\frac32$",
+    "$-\\frac32$",
+    "$-\\frac52$"
+   ],
+   "answer": 2,
+   "hints": [
+    {
+     "text": "Draw the line $y=x-1$: it crosses the axis at $x=1$. Area below the axis counts negative."
+    },
+    {
+     "text": "Below: a triangle on $[-1,1]$ with base $2$, height $2$ (area $2$). Above: a triangle on $[1,2]$ with area $\\frac12$.",
+     "remove": [
+      0,
+      3
+     ]
+    }
+   ],
+   "why": "$\\frac12-2=-\\frac32$. Check: $\\big[\\frac{x^2}2-x\\big]_{-1}^2=0-\\frac32$. ($\\frac52$ is the total area.)"
+  },
+  {
+   "id": "Q3",
+   "topic": "properties",
+   "q": "$\\int_0^6f=10$ and $\\int_2^6f=7$. Then $\\displaystyle\\int_2^0 3f(x)\\,dx=$",
+   "options": [
+    "$9$",
+    "$-3$",
+    "$-9$",
+    "$51$"
+   ],
+   "answer": 2,
+   "hints": [
+    {
+     "text": "Additivity gives $\\int_0^2f$. Then use linearity and orientation."
+    },
+    {
+     "text": "$\\int_0^2f=10-7=3$, so $\\int_0^2 3f=9$. Now swap the limits.",
+     "remove": [
+      0,
+      3
+     ]
+    }
+   ],
+   "why": "$\\int_2^0 3f=-\\int_0^2 3f=-9$."
+  },
+  {
+   "id": "Q4",
+   "topic": "FTC part 1",
+   "q": "$\\dfrac{d}{dx}\\displaystyle\\int_x^{2}\\cos(t^2)\\,dt=$",
+   "options": [
+    "$\\cos(x^2)$",
+    "$-\\cos(x^2)$",
+    "$\\cos4-\\cos(x^2)$",
+    "$-2x\\cos(x^2)$"
+   ],
+   "answer": 1,
+   "hints": [
+    {
+     "text": "$x$ is the lower limit: flip the integral first."
+    },
+    {
+     "text": "$\\int_x^2=-\\int_2^x$, and $\\frac{d}{dx}\\int_2^x\\cos(t^2)\\,dt=\\cos(x^2)$.",
+     "remove": [
+      2,
+      3
+     ]
+    }
+   ],
+   "why": "$-\\cos(x^2)$. No chain-rule factor: the limit is $x$ itself, not a function of $x$."
+  },
+  {
+   "id": "Q5",
+   "topic": "FTC 2 with substitution",
+   "q": "$\\displaystyle\\int_0^{\\pi/2}\\sin x\\cos^2x\\,dx=$",
+   "options": [
+    "$\\frac13$",
+    "$-\\frac13$",
+    "$1$",
+    "$0$"
+   ],
+   "answer": 0,
+   "hints": [
+    {
+     "text": "Substitution $u=\\cos x$, and change the limits too."
+    },
+    {
+     "text": "$du=-\\sin x\\,dx$; $x=0\\to u=1$, $x=\\frac\\pi2\\to u=0$: $\\ \\int_1^0-u^2\\,du=\\int_0^1u^2\\,du$.",
+     "remove": [
+      2,
+      3
+     ]
+    }
+   ],
+   "why": "$\\big[\\frac{u^3}3\\big]_0^1=\\frac13$. ($-\\frac13$ forgets to flip the limits or the minus sign.)"
+  }
+ ]
+}
+</script>
+</body>
+</html>

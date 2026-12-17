@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Applications of Integrals and Course Review</title>
+<meta name="description" content="Math105 Calculus 1, Session 14: the integral of a rate is the total change (tech quantities, average value), present value of income streams, sums versus integrals (harmonic numbers, ln n!, the sorting lower bound), the logarithm defined as an integral and (1 + 1/n)^n → e; mock-final practice quiz and final exam review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/article.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="../assets/widgets.js"></script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+
+<main>
+
+<!-- ================================================================ TITLE -->
+<section class="slide slide-title" id="top">
+  <div class="col">
+    <div class="eyebrow">Math105 · Calculus 1 · Session 14</div>
+    <h1>Applications of integrals and course review</h1>
+    <p class="lede">An integral adds up a rate. Today we add up data, energy, requests and money, then turn the idea around: a sum in an algorithm is a Riemann sum, so integrals give its growth rate. We finish the theory by building the logarithm and the number $e$ from one integral, using almost every session of the course. After the break: a mock final with hints.</p>
+    <nav class="toc" aria-label="Contents">
+      <a href="#quiz">Opening quiz</a>
+      <a href="#netchange">01 Rates and totals</a>
+      <a href="#money">02 Money over time</a>
+      <a href="#sums">03 Sums and integrals</a>
+      <a href="#logint">04 The logarithm as an integral</a>
+      <a href="#practice">05 Mock final (after the break)</a>
+      <a href="#final">06 The final exam</a>
+      <a href="#more">07 Extra practice</a>
+    </nav>
+  </div>
+</section>
+
+<section class="slide" id="quiz">
+  <div class="col">
+    <div class="eyebrow">Opening quiz · 9:00–9:20 · alone</div>
+    <h2>Scan, type your name and the class code</h2>
+    <div style="text-align:center;margin:1rem 0"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code: andrea-s90.github.io/math105-articles/quiz-14/" style="width:min(42vh,340px);height:auto;background:#fff;display:block;margin:0 auto" shape-rendering="crispEdges" viewBox="0 0 37 37"><path class="qrline" stroke="#000" d="M2 2.5h7m3 0h2m4 0h1m2 0h3m1 0h1m2 0h7m-33 1h1m5 0h1m3 0h1m1 0h1m2 0h2m3 0h1m5 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h3m3 0h1m1 0h1m1 0h1m2 0h2m3 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h2m4 0h4m5 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h4m1 0h4m1 0h2m1 0h1m1 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m1 0h1m3 0h1m5 0h2m4 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h2m1 0h1m2 0h1m1 0h1m1 0h1m2 0h2m-23 1h1m1 0h5m5 0h3m2 0h1m6 0h1m1 0h5m-30 1h1m1 0h3m2 0h1m1 0h1m2 0h1m3 0h4m2 0h1m2 0h2m1 0h4m-33 1h3m1 0h3m3 0h2m1 0h5m2 0h1m1 0h1m1 0h1m3 0h1m1 0h1m-31 1h1m2 0h2m2 0h4m1 0h2m2 0h1m2 0h6m1 0h1m1 0h3m-27 1h3m2 0h3m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h2m2 0h2m2 0h1m-31 1h1m1 0h1m3 0h2m1 0h2m2 0h1m1 0h3m2 0h2m1 0h2m3 0h3m-33 1h1m2 0h1m1 0h5m4 0h3m1 0h1m1 0h3m1 0h3m2 0h3m-30 1h1m1 0h2m4 0h1m4 0h1m2 0h1m1 0h3m2 0h3m2 0h1m-31 1h3m2 0h3m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m2 0h2m1 0h1m1 0h3m2 0h1m-31 1h3m4 0h3m1 0h1m2 0h1m2 0h5m2 0h2m1 0h2m1 0h1m-32 1h7m2 0h1m1 0h1m1 0h3m1 0h1m2 0h1m2 0h2m1 0h2m1 0h2m-29 1h3m3 0h4m2 0h1m2 0h5m4 0h4m-29 1h2m2 0h2m1 0h1m1 0h3m4 0h2m2 0h1m1 0h2m1 0h3m1 0h1m-32 1h1m1 0h2m1 0h1m2 0h5m1 0h3m1 0h2m1 0h3m2 0h1m3 0h1m1 0h1m-33 1h1m3 0h5m2 0h1m18 0h2m-32 1h1m1 0h4m1 0h1m1 0h2m2 0h1m2 0h1m2 0h1m1 0h5m2 0h1m1 0h1m1 0h1m-33 1h1m1 0h1m3 0h1m1 0h1m1 0h1m3 0h1m2 0h1m1 0h1m4 0h6m1 0h1m-24 1h3m1 0h1m3 0h4m1 0h2m1 0h1m3 0h1m1 0h3m-33 1h7m2 0h3m1 0h3m1 0h1m3 0h4m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h1m2 0h3m2 0h3m2 0h4m3 0h4m-32 1h1m1 0h3m1 0h1m1 0h1m1 0h4m2 0h1m3 0h1m1 0h1m1 0h6m-30 1h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h3m2 0h3m4 0h1m2 0h5m-33 1h1m1 0h3m1 0h1m1 0h2m5 0h4m1 0h2m1 0h1m2 0h2m1 0h2m-31 1h1m5 0h1m3 0h2m1 0h1m1 0h1m2 0h1m2 0h2m3 0h1m1 0h1m1 0h1m-31 1h7m1 0h1m1 0h1m2 0h1m1 0h1m1 0h4m2 0h3m1 0h1m3 0h1"/></svg>
+      <p style="margin:.6rem 0 0;font-family:Inter,system-ui,sans-serif"><a href="../quiz-14/">andrea-s90.github.io/math105-articles/quiz-14</a></p>
+    </div>
+    <p class="note">On Session 13. Class code on the board. No notes, no AI; pen and paper are fine. Up to two hints per question: using them does not lower your mark. Everyone stops at 9:20.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 01 NET CHANGE -->
+<section class="slide" id="netchange">
+  <div class="col">
+    <div class="eyebrow">01 · Rates and totals <span class="lvl core">★ core</span></div>
+    <h2>The integral of a rate is the total change</h2>
+    <p class="step"><b>Net change theorem</b> (FTC part 2, read as a sentence). If $F'$ is continuous on $[a, b]$,</p>
+    <p class="step" style="text-align:center">$\displaystyle \int_a^b F'(t)\,dt = F(b) - F(a).$</p>
+    <p class="step"><b>Example.</b> A robot moves on a line with velocity $v(t) = t^2 - 4t + 3$ m/s, $0 \le t \le 4$.</p>
+    <ul>
+      <li class="step">Displacement: $\int_0^4 v\,dt = \big[\frac{t^3}{3} - 2t^2 + 3t\big]_0^4 = \frac{64}{3} - 32 + 12 = \frac43$ m.</li>
+      <li class="step">Distance travelled: $\int_0^4 |v|\,dt$. $v = (t - 1)(t - 3) &lt; 0$ on $(1, 3)$, so split there: $\frac43 + \big|{-\frac43}\big| + \frac43 = 4$ m.</li>
+    </ul>
+    <p class="step"><b>Average value</b> of $f$ on $[a, b]$: $\displaystyle \bar f = \frac{1}{b - a}\int_a^b f(x)\,dx$, the height of the rectangle with the same area. Average velocity: $\frac{4/3}{4} = \frac13$ m/s.</p>
+    <p class="step note">If $f$ is continuous, $f(c) = \bar f$ for some $c$ in $[a, b]$: the MVT (Session 7) applied to $A(x) = \int_a^x f$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">01 · Rates and totals <span class="lvl core">★ core</span></div>
+    <h2>Rates in tech: integrate to get the total</h2>
+    <table class="rules">
+      <tr class="step"><td>download speed $v(t)$, MB/s</td><td>$\int v\,dt$ = data, MB (Sheet 13)</td></tr>
+      <tr class="step"><td>power $P(t)$, W</td><td>$\int P\,dt$ = energy, J (or Wh if $t$ is in hours)</td></tr>
+      <tr class="step"><td>request rate $r(t)$, requests/h</td><td>$\int r\,dt$ = number of requests</td></tr>
+      <tr class="step"><td>cost rate $c(t)$, €/h</td><td>$\int c\,dt$ = cloud bill, €</td></tr>
+    </table>
+    <p class="step"><b>Example.</b> After a launch, a site gets $r(t) = 1000\,t\,e^{-t}$ requests per hour ($t$ in hours).</p>
+    <ol class="problems">
+      <li class="step">Peak (Session 7): $r'(t) = 1000(1 - t)e^{-t} = 0$ at $t = 1$; $\ r(1) = \frac{1000}{e} \approx 368$ requests/h.</li>
+      <li class="step">First 3 hours (parts, Session 12): $\int_0^3 t e^{-t}dt = \big[-(t + 1)e^{-t}\big]_0^3 = 1 - 4e^{-3}$, so about $801$ requests.</li>
+      <li class="step">Up to time $T$: $1000\big(1 - (T + 1)e^{-T}\big) \to 1000$ as $T \to \infty$ (Session 9: $e^{T}$ beats $T$).</li>
+    </ol>
+    <p class="step"><b>Activity A</b> (pairs, 3 min). A GPU training job draws $P(t) = 300 + 100t$ W for $0 \le t \le 2$ hours. Energy used, in kWh? Average power?</p>
+    <div class="step" data-widget="timer" data-min="3" data-label="Activity A"></div>
+    <p class="step note">Answer: $\int_0^2(300 + 100t)\,dt = 600 + 200 = 800$ Wh $= 0.8$ kWh; average $\frac{800}{2} = 400$ W.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 02 MONEY -->
+<section class="slide" id="money">
+  <div class="col">
+    <div class="eyebrow">02 · Money over time <span class="lvl core">★ core</span></div>
+    <h2>Present value of an income stream</h2>
+    <p class="step"><b>Discounting.</b> With continuous interest at rate $r$ per year, €1 today grows to $e^{rt}$ euros after $t$ years (the limit of $(1 + \frac rn)^{nt}$; proved in §04). So €1 paid at time $t$ is worth $e^{-rt}$ euros today.</p>
+    <p class="step"><b>Stream.</b> A business earns $R(t)$ €/year. In $[t, t + \Delta t]$ it gets about $R(t)\,\Delta t$, worth $R(t)e^{-rt}\Delta t$ today. Add the strips (a Riemann sum) and let $\Delta t \to 0$:</p>
+    <p class="step" style="text-align:center">$\displaystyle \mathrm{PV} = \int_0^T R(t)\,e^{-rt}\,dt.$</p>
+    <p class="step"><b>Example.</b> A subscription product earns $R = 12\,000$ €/year for $10$ years, $r = 5\%$:</p>
+    <ul>
+      <li class="step">$\mathrm{PV} = 12\,000\int_0^{10}e^{-0.05t}dt = 12\,000\cdot\frac{1 - e^{-0.5}}{0.05} \approx 94\,400$ €, not the $120\,000$ € it collects.</li>
+      <li class="step">Forever: $\displaystyle\lim_{T\to\infty} R\,\frac{1 - e^{-rT}}{r} = \frac{R}{r} = 240\,000$ €.</li>
+    </ul>
+    <p class="step note"><span class="lvl deep">◆ deeper</span> Growing revenue $R(t) = R_0e^{gt}$ with $g &lt; r$: $\int_0^T R_0e^{-(r - g)t}dt \to \frac{R_0}{r - g}$. When $g$ is close to $r$ a small change in $g$ changes the value a lot: why valuations of fast-growing tech companies swing so much.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 03 SUMS -->
+<section class="slide" id="sums">
+  <div class="col">
+    <div class="eyebrow">03 · Sums and integrals <span class="lvl core">★ core</span></div>
+    <h2>A sum is a Riemann sum with $\Delta x = 1$</h2>
+    <p class="step">Bar $i$ has width $1$ and height $f(i)$, so $\sum_{i=1}^n f(i)$ is a total area. Compare it with the area under the graph:</p>
+    <table class="rules">
+      <tr class="step"><td>$f$ increasing</td><td>$\displaystyle\int_0^n f(x)\,dx \;\le\; \sum_{i=1}^n f(i) \;\le\; \int_1^{n+1} f(x)\,dx$</td></tr>
+      <tr class="step"><td>$f$ decreasing</td><td>$\displaystyle\int_1^{n+1} f(x)\,dx \;\le\; \sum_{i=1}^n f(i) \;\le\; f(1) + \int_1^{n} f(x)\,dx$</td></tr>
+    </table>
+    <div class="widget step" data-widget="sumint" data-n="8" data-h="230"></div>
+    <p class="step"><b>Example.</b> $\sum_{i=1}^{100}\sqrt i$: $\ \frac23\cdot100^{3/2} \approx 666.7 \le \sum \le \frac23\big(101^{3/2} - 1\big) \approx 676.0$ (true value $671.5$). In general $\sum_{i=1}^n\sqrt i = \frac23 n^{3/2} + O(\sqrt n) = \Theta(n^{3/2})$.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Sums and integrals <span class="lvl core">★ core</span></div>
+    <h2>Loops: the cost is a sum</h2>
+    <p class="step"><b>Nested loop.</b> <code>for i in 1..n: repeat i² times: work()</code> costs $\sum_{i=1}^n i^2$, between $\frac{n^3}{3}$ and $\frac{(n + 1)^3 - 1}{3}$: $\ \Theta(n^3)$.</p>
+    <p class="step"><b>Harmonic numbers</b> $H_n = \sum_{i=1}^n \frac1i$. Compare with the decreasing function $\frac1x$:</p>
+    <p class="step" style="text-align:center">$\displaystyle \ln(n + 1) \;\le\; H_n \;\le\; 1 + \ln n, \qquad H_n = \ln n + O(1) = \Theta(\log n).$</p>
+    <ul>
+      <li class="step">$H_n \to \infty$ (the harmonic series diverges), but slowly: $H_n > 10$ first for $n = 12\,367$. In the widget, $H_n - \ln n \to 0.5772\ldots$ (Euler's constant $\gamma$).</li>
+      <li class="step">Counting divisors of $1, \dots, n$:
+<pre class="code"><span class="k">for</span> i <span class="k">in</span> range(1, n + 1):
+    <span class="k">for</span> j <span class="k">in</span> range(i, n + 1, i):   <span class="c"># multiples of i</span>
+        divisors[j] += 1</pre>
+        The inner loop runs $\lfloor n/i\rfloor$ times: in total at most $n H_n = \Theta(n\log n)$ steps, not $n^2$.</li>
+      <li class="step">Same sum elsewhere: quicksort makes about $2n\ln n$ comparisons on average; collecting all $n$ coupons takes $nH_n$ draws on average.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">03 · Sums and integrals <span class="lvl core">★ core</span></div>
+    <h2>How big is $n!$? Why sorting needs $n\log n$</h2>
+    <p class="step">$\ln n! = \sum_{i=1}^n \ln i$ and $\ln$ is increasing. With $\int\ln x\,dx = x\ln x - x$ (parts, Session 12):</p>
+    <p class="step" style="text-align:center">$\displaystyle n\ln n - n + 1 = \int_1^n \ln x\,dx \;\le\; \ln n! \;\le\; \int_1^{n+1}\ln x\,dx = (n + 1)\ln(n + 1) - n.$</p>
+    <p class="step">So $\ln n! = n\ln n - n + O(\log n)$ and $\log_2 n! = \Theta(n\log n)$. Check, $n = 10$: $\ 14.03 \le \ln 10! = 15.10 \le 16.38$.</p>
+    <p class="step"><b>Sorting.</b> A comparison sort is a tree of yes/no questions whose leaves must include all $n!$ orders of the input. A binary tree of depth $d$ has at most $2^d$ leaves, so $d \ge \log_2 n! = \Theta(n\log n)$. Merge sort uses $O(n\log n)$ comparisons: it is optimal.</p>
+    <p class="step"><b>Activity B</b> (pairs, 4 min). Bound $\sum_{i=1}^n\frac{1}{\sqrt i}$ between two integrals. What is its $\Theta$? Evaluate your bounds for $n = 100$.</p>
+    <div class="step" data-widget="timer" data-min="4" data-label="Activity B"></div>
+    <p class="step note">Answer: decreasing, so $2\sqrt{n + 1} - 2 \le \sum \le 1 + (2\sqrt n - 2) = 2\sqrt n - 1$: $\ \Theta(\sqrt n)$. For $n = 100$, $\ 18.10 \le \sum \le 19$ (true value $18.59$).</p>
+  </div>
+</section>
+
+<!-- ================================================================ 04 LN AS AN INTEGRAL -->
+<section class="slide" id="logint">
+  <div class="col">
+    <div class="eyebrow">04 · The logarithm as an integral <span class="lvl deep">◆ connects the course</span></div>
+    <h2>Build $\ln$ from one integral</h2>
+    <p class="step">Forget logarithms for a moment. For $x &gt; 0$ define $L(x) = \int_1^x \frac{dt}{t}$: the area under $\frac1t$ from $1$ to $x$.</p>
+    <ol class="problems">
+      <li class="step">$L(1) = 0$; $\ L(x) &lt; 0$ for $x &lt; 1$ (orientation, Session 13).</li>
+      <li class="step">$L'(x) = \frac1x &gt; 0$ (FTC part 1): $L$ is increasing. $L''(x) = -\frac1{x^2} &lt; 0$: concave (Session 8).</li>
+      <li class="step">$L(ax) = L(a) + L(x)$: $\frac{d}{dx}L(ax) = \frac{1}{ax}\cdot a = \frac1x = L'(x)$ (chain rule, Session 5), so $L(ax) - L(x)$ is constant (MVT, Session 7); at $x = 1$ it equals $L(a)$.</li>
+      <li class="step">$L(2^k) = k\,L(2)$ with $L(2) &gt; 0$, so $L$ is unbounded: $L(x) \to \infty$ as $x \to \infty$, and $L(\frac1x) = -L(x) \to -\infty$ as $x \to 0^+$ (Sessions 1–2).</li>
+      <li class="step">$L$ is continuous, so it takes every real value exactly once (IVT, Session 3). Call $e$ the number with $L(e) = 1$.</li>
+    </ol>
+    <p class="step note">So $L = \ln$, and $\exp$ is its inverse; $(e^x)' = e^x$ follows from the inverse-function rule (Session 6). This is how OpenStax §6.7 defines them.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">04 · The logarithm as an integral <span class="lvl deep">◆ connects the course</span></div>
+    <h2>Why $\left(1 + \frac1n\right)^n \to e$</h2>
+    <p class="step">On $[1, 1 + \frac1n]$: $\ \frac{n}{n + 1} \le \frac1t \le 1$. The interval has length $\frac1n$, so by comparison (Session 13)</p>
+    <p class="step" style="text-align:center">$\displaystyle \frac1n\cdot\frac{n}{n + 1} \;\le\; \ln\Big(1 + \frac1n\Big) \;\le\; \frac1n \qquad\Longrightarrow\qquad \frac{n}{n + 1} \;\le\; n\ln\Big(1 + \frac1n\Big) \;\le\; 1.$</p>
+    <p class="step">Squeeze (Session 2): $n\ln(1 + \frac1n) \to 1$. $\exp$ is continuous (Session 3):</p>
+    <p class="step" style="text-align:center">$\displaystyle \Big(1 + \frac1n\Big)^n = e^{\,n\ln(1 + 1/n)} \;\longrightarrow\; e^1 = e.$</p>
+    <p class="step">The same proof with $\frac rn$ gives $(1 + \frac rn)^n \to e^r$: continuous compounding (§02).</p>
+    <p class="step note">How fast? Taylor (Session 10): $n\ln(1 + \frac1n) = 1 - \frac1{2n} + O(\frac1{n^2})$, so $(1 + \frac1n)^n \approx e\,(1 - \frac1{2n})$. For $n = 100$: $2.7048$ against $e = 2.7183$; the error is $O(\frac1n)$.</p>
+    <p class="step">Used today: sequences, squeeze, continuity, IVT, chain rule, inverse functions, MVT, concavity, Taylor, parts, FTC, comparison. That is the course.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 05 PRACTICE -->
+<section class="slide" id="practice">
+  <div class="col">
+    <div class="eyebrow">05 · Mock final · after the break · 10:50–11:50</div>
+    <h2>Mock final: 14 problems with hints</h2>
+    <div style="text-align:center;margin:.6rem 0"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code: andrea-s90.github.io/math105-articles/practice-14/" style="width:min(30vh,240px);height:auto;background:#fff;display:block;margin:0 auto" shape-rendering="crispEdges" viewBox="0 0 37 37"><path class="qrline" stroke="#000" d="M2 2.5h7m2 0h1m1 0h2m1 0h2m3 0h1m2 0h2m2 0h7m-33 1h1m5 0h1m4 0h2m2 0h1m4 0h1m1 0h3m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m2 0h1m1 0h1m2 0h2m1 0h1m5 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m3 0h1m1 0h2m4 0h1m4 0h2m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m2 0h1m1 0h2m3 0h1m1 0h1m4 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h3m4 0h2m1 0h1m2 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-22 1h1m2 0h1m2 0h1m3 0h1m1 0h2m-25 1h1m2 0h1m1 0h2m1 0h2m3 0h4m2 0h1m1 0h5m1 0h1m-28 1h3m2 0h1m1 0h1m1 0h2m6 0h1m2 0h1m3 0h4m4 0h1m-32 1h2m1 0h4m4 0h1m3 0h1m2 0h1m1 0h2m1 0h5m1 0h3m-33 1h1m1 0h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h3m1 0h1m2 0h2m1 0h2m-31 1h1m1 0h5m1 0h3m2 0h4m1 0h2m2 0h4m1 0h1m-30 1h1m1 0h1m6 0h3m1 0h1m1 0h2m2 0h2m3 0h3m1 0h2m1 0h2m-33 1h1m3 0h3m2 0h1m2 0h1m3 0h3m4 0h6m1 0h2m-32 1h1m2 0h3m9 0h1m1 0h1m1 0h6m1 0h2m1 0h1m1 0h1m-32 1h5m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m1 0h5m2 0h1m1 0h2m1 0h1m-29 1h3m2 0h1m2 0h1m1 0h2m1 0h3m2 0h5m1 0h1m1 0h1m1 0h1m-32 1h3m1 0h6m2 0h1m7 0h1m1 0h1m1 0h3m3 0h3m-31 1h1m1 0h1m4 0h3m1 0h12m2 0h1m-28 1h4m1 0h3m1 0h2m1 0h1m2 0h2m1 0h4m1 0h3m5 0h1m-31 1h3m3 0h1m1 0h1m3 0h3m1 0h2m1 0h3m1 0h3m2 0h1m1 0h2m-33 1h2m2 0h4m3 0h2m3 0h1m2 0h1m1 0h1m3 0h3m2 0h1m1 0h1m-32 1h3m3 0h3m1 0h1m1 0h2m1 0h1m1 0h1m1 0h4m2 0h1m1 0h1m2 0h1m-32 1h1m1 0h1m1 0h4m3 0h1m2 0h4m2 0h3m1 0h6m-22 1h3m2 0h1m3 0h1m1 0h1m1 0h1m1 0h2m3 0h2m1 0h2m-33 1h7m2 0h2m1 0h1m1 0h1m1 0h3m2 0h2m1 0h1m1 0h1m1 0h4m-32 1h1m5 0h1m1 0h3m1 0h2m2 0h4m1 0h1m2 0h1m3 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m5 0h1m1 0h6m1 0h6m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h2m1 0h3m4 0h1m5 0h1m1 0h1m1 0h2m-30 1h1m1 0h3m1 0h1m5 0h1m1 0h1m1 0h3m3 0h2m4 0h3m1 0h1m-33 1h1m5 0h1m2 0h5m1 0h1m1 0h1m3 0h1m1 0h2m1 0h1m2 0h1m-30 1h7m1 0h2m2 0h2m2 0h1m1 0h1m1 0h3m1 0h2m2 0h2m1 0h1"/></svg>
+      <p style="margin:.5rem 0 0;font-family:Inter,system-ui,sans-serif"><a href="../practice-14/">andrea-s90.github.io/math105-articles/practice-14</a></p>
+    </div>
+    <ul>
+      <li class="step">Problem $k$ is on Session $k$: one problem per session, 1 to 14. Solve each <b>on paper</b> (alone or in your group), then lock in the answer on your phone. Up to two hints per problem.</li>
+      <li class="step">Practice, not graded: no class code and no time limit. Your answers and hints are recorded so we can see which topics to go over. At the end you see every answer with its explanation.</li>
+      <li class="step">Write down the numbers of the problems you missed or needed hint 2 for: that is your revision list for tonight.</li>
+    </ul>
+    <div data-widget="timer" data-min="60" data-label="Mock final"></div>
+    <p class="step note">At about 11:50 we take two problems at the board: the ones most of you needed hint 2 for. Then your questions about the final.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 06 FINAL -->
+<section class="slide" id="final">
+  <div class="col">
+    <div class="eyebrow">06 · The final exam · Friday 18 December</div>
+    <h2>What to expect</h2>
+    <ul>
+      <li class="step"><b>Whole course</b>, Sessions 1–14. Same style as the midterm: on paper, questions in stages (Recall a definition or theorem, Understand, Apply, a short Connect).</li>
+      <li class="step">Closed book; no calculators, phones or AI. One handwritten A4 sheet of your own notes (both sides).</li>
+      <li class="step"><b>Free hint cards</b>, one per question: a strategy and checkpoint results. They cost nothing; use them to write something for every question.</li>
+      <li class="step">Show your reasoning: a clear method with a slip gets most of the points, a bare answer very few. Check the hypotheses (continuity before the FTC or the IVT, $\frac00$ or $\frac\infty\infty$ before L'Hôpital).</li>
+    </ul>
+    <p class="step"><b>Tonight.</b> Redo the mock-final problems on your list, using the review map on the next slide. Make your A4 sheet: writing it is revision.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="col">
+    <div class="eyebrow">06 · The final exam · review map</div>
+    <h2>One thing per session you must be able to do</h2>
+    <table class="rules" style="font-size:.86em">
+      <tr><td>S1</td><td>limits of sequences; monotone and bounded</td><td class="k">S8</td><td>sign charts of $f'$, $f''$; sketch; L'Hôpital</td></tr>
+      <tr><td>S2</td><td>limits: algebra, squeeze, $\frac{\sin x}{x}$, one-sided</td><td class="k">S9</td><td>other indeterminate forms; growth order; $O$, $\Theta$</td></tr>
+      <tr><td>S3</td><td>continuity, IVT, EVT; asymptotes</td><td class="k">S10</td><td>Taylor polynomials; limits with little-$o$</td></tr>
+      <tr><td>S4</td><td>derivative from the definition; tangent line</td><td class="k">S11</td><td>primitives; $y' = f$, $y(x_0) = y_0$; substitution</td></tr>
+      <tr><td>S5</td><td>product, quotient, chain rule</td><td class="k">S12</td><td>parts; partial fractions; choosing a method</td></tr>
+      <tr><td>S6</td><td>implicit and log differentiation; inverse trig</td><td class="k">S13</td><td>Riemann sums; properties; FTC 1 and 2</td></tr>
+      <tr><td>S7</td><td>MVT; closed-interval method; optimisation</td><td class="k">S14</td><td>net change, average value; sums vs integrals</td></tr>
+    </table>
+    <p class="step note">Each session's article ends with extra practice and answers; each sheet has Parts A and B with solutions. Sheet 14 has an exam-style review in four questions.</p>
+  </div>
+</section>
+
+<section class="slide" id="exit">
+  <div class="col">
+    <div class="eyebrow">06 · Exit ticket · 12:10</div>
+    <div class="widget quiz" data-widget="quiz">
+<script type="application/json">
+{"title": "Exit ticket",
+ "questions": [
+  {"q": "A server receives $r(t) = 6t^2$ requests per minute for $0 \\le t \\le 2$. Total number of requests:", "options": ["$24$", "$16$", "$12$", "$8$"], "answer": 1,
+   "why": "$\\int_0^2 6t^2\\,dt = \\big[2t^3\\big]_0^2 = 16$. ($24 = r(2)$ is a rate, not a total.)"},
+  {"q": "$H_n = 1 + \\frac12 + \\dots + \\frac1n$ grows like", "options": ["$\\Theta(1)$", "$\\Theta(\\sqrt n)$", "$\\Theta(\\log n)$", "$\\Theta(n)$"], "answer": 2,
+   "why": "$\\ln(n + 1) \\le H_n \\le 1 + \\ln n$, comparing with $\\int \\frac{dx}{x}$."},
+  {"q": "Present value of $1000$ €/year forever at $r = 4\\%$ (continuous):", "options": ["$40$ €", "$4000$ €", "$25\\,000$ €", "it is infinite"], "answer": 2,
+   "why": "$\\int_0^T 1000e^{-0.04t}dt = \\frac{1000}{0.04}\\big(1 - e^{-0.04T}\\big) \\to 25\\,000$."}
+ ]}
+</script>
+    </div>
+    <p class="note">No homework due: tonight, revise for the final with the mock final, the review map and Sheet 14 (exam-style review, solutions published). Good luck tomorrow.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 07 EXTRA -->
+<section class="slide" id="more">
+  <div class="col">
+    <div class="eyebrow">07 · Extra practice (self-study)</div>
+    <h2>Extra practice</h2>
+    <ol class="problems">
+      <li>A tank leaks at $r(t) = 10e^{-0.2t}$ litres per minute. How much leaks in the first $10$ minutes?</li>
+      <li>Average value of $\sin x$ on $[0, \pi]$.</li>
+      <li>Present value of $R(t) = 1000\,t$ €/year for $0 \le t \le 5$, at $r = 10\%$ (parts).</li>
+      <li>Show that $\sum_{i=1}^n i^3 = \frac{n^4}{4} + O(n^3)$.</li>
+      <li>◆ Show that $\sum_{i=2}^n \frac{1}{i\ln i} = \ln\ln n + O(1)$ (substitution $u = \ln x$).</li>
+      <li>◆ With $L(x) = \int_1^x\frac{dt}{t}$ and comparison, show that $\ln x \le x - 1$ for $x \ge 1$.</li>
+    </ol>
+    <details><summary>Answers</summary>
+      <ol>
+        <li>$\big[-50e^{-0.2t}\big]_0^{10} = 50(1 - e^{-2}) \approx 43.2$ litres.</li>
+        <li>$\frac1\pi\int_0^\pi\sin x\,dx = \frac2\pi \approx 0.64$.</li>
+        <li>$1000\int_0^5 te^{-0.1t}dt = 1000\big[-(10t + 100)e^{-0.1t}\big]_0^5 = 1000(100 - 150e^{-0.5}) \approx 9020$ €.</li>
+        <li>$x^3$ is increasing: $\frac{n^4}{4} \le \sum \le \frac{(n + 1)^4 - 1}{4} = \frac{n^4}{4} + O(n^3)$.</li>
+        <li>$\frac{1}{x\ln x}$ is decreasing on $[2, \infty)$ and $\int\frac{dx}{x\ln x} = \ln\ln x$; the bounds are $\ln\ln(n + 1) - \ln\ln 2$ and $\frac{1}{2\ln 2} + \ln\ln n - \ln\ln 2$.</li>
+        <li>$\frac1t \le 1$ on $[1, x]$, so $\int_1^x\frac{dt}{t} \le \int_1^x 1\,dt = x - 1$.</li>
+      </ol>
+    </details>
+    <footer>
+      <p><b>Further reading.</b> OpenStax, Strang &amp; Herman, <em>Calculus Volume 1</em>, §5.2 (average value), §5.4 (the net change theorem), §6.7 (the logarithm defined as an integral), §6.8 (compound interest) (free). Cormen, Leiserson, Rivest &amp; Stein, <em>Introduction to Algorithms</em>, Appendix A.2 (bounding sums by integrals). 3Blue1Brown, <em>Essence of Calculus</em>, chapter 9 (average value).</p>
+      <p>Math105 Calculus 1 · Harbour.Space University · Andrea Serio · 2026</p>
+    </footer>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
